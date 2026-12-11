@@ -7,7 +7,7 @@ from threading import Thread
 from urllib.parse import parse_qs, urlsplit
 from xml.etree import ElementTree
 
-from playwright.sync_api import expect, sync_playwright
+from playwright.sync_api import TimeoutError as BrowserTimeout, expect, sync_playwright
 
 
 class StaticFiles(SimpleHTTPRequestHandler):
@@ -15,11 +15,20 @@ class StaticFiles(SimpleHTTPRequestHandler):
         pass
 
 
-def chart_panes(page):
-    return page.locator("[data-chart] canvas").evaluate_all("""canvases => new Set(canvases
-        .map(canvas => canvas.getBoundingClientRect())
-        .filter(rect => rect.width > 100 && rect.height > 55)
-        .map(rect => Math.round(rect.top))).size""")
+CHART_RECTS = """() => [...document.querySelectorAll('[data-chart] canvas')].map(canvas => {
+    const { top, width, height } = canvas.getBoundingClientRect();
+    return { top: Math.round(top), width, height };
+})"""
+
+
+def expect_chart_panes(page, stage):
+    # WebKit may finish the canvas resize one or more frames after making the chart visible.
+    try:
+        page.wait_for_function(f"""() => new Set(({CHART_RECTS})()
+            .filter(rect => rect.width > 100 && rect.height > 55)
+            .map(rect => rect.top)).size === 2""", timeout=5000)
+    except BrowserTimeout as error:
+        raise AssertionError(f"{stage} 가격·거래 건수 패널 확인 실패: {page.evaluate(CHART_RECTS)}") from error
 
 
 def verify(browser, base, viewport, live, screenshots):
@@ -47,7 +56,7 @@ def verify(browser, base, viewport, live, screenshots):
     expect(result).to_be_focused()
     result.press("Enter")
     expect(page.locator("[data-chart] canvas").first).to_be_visible()
-    assert chart_panes(page) == 2, "초기 가격과 거래 건수 패널이 분리되지 않았습니다."
+    expect_chart_panes(page, "초기 렌더링")
     assert page.evaluate("document.documentElement.scrollWidth === innerWidth"), "단지 페이지에 가로 넘침"
     trade_table = page.get_by_role("table", name="선택한 전용면적의 개별 거래")
     expect(trade_table).to_be_visible()
@@ -60,10 +69,10 @@ def verify(browser, base, viewport, live, screenshots):
         page.screenshot(path=screenshots / f"apartment-{viewport['width']}.png", full_page=True)
 
     page.get_by_role("button", name="5년").click()
-    assert chart_panes(page) == 2, "기간 전환 후 가격과 거래 건수 패널이 합쳐졌습니다."
+    expect_chart_panes(page, "기간 전환")
     alternative = next(item for item in details["areas"] if item["area"] != default_area)
     page.get_by_label("전용면적", exact=True).select_option(alternative["area"])
-    assert chart_panes(page) == 2, "면적 전환 후 가격과 거래 건수 패널이 합쳐졌습니다."
+    expect_chart_panes(page, "면적 전환")
     expect(page.locator("[data-area-metric]")).to_have_text(f"{alternative['area']}㎡")
     expect(page.locator("[data-period-count]")).to_have_text(f"{len(alternative['trades']):,}건")
     chosen = alternative["trades"][0]["date"][:7]
