@@ -25,11 +25,11 @@ test('순서·수집 시각을 바꿔도 같은 거래이며 해제나 중복 �
 });
 
 test('R2는 관측 키를 인코딩하고 인증 실패를 자료 없음으로 처리하지 않는다', async () => {
-  const key = 'market/v1/days/2026-12-12.json';
+  const key = 'market/v1/days/검증 #1.json';
   const store = r2Archive('a'.repeat(32), 'market-data', 'test-token', async (raw, options) => {
     const url = new URL(String(raw));
     assert.equal(url.hostname, 'api.cloudflare.com');
-    assert.equal(url.pathname.split('/').at(-1), encodeURIComponent(key));
+    assert.equal(url.pathname, '/client/v4/accounts/' + 'a'.repeat(32) + '/r2/buckets/market-data/objects/market/v1/days/' + encodeURIComponent('검증 #1.json'));
     assert.equal(options?.redirect, 'error');
     assert.equal(new Headers(options?.headers).get('Authorization'), 'Bearer test-token');
     return options?.method === 'GET' ? new Response(null, { status: 403 }) : Response.json({ success: true });

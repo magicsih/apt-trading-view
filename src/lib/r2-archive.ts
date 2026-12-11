@@ -11,7 +11,8 @@ export function r2Archive(account: string, bucket: string, token: string, reques
     const options = { method, headers, body: body && new Uint8Array(body), redirect: 'error' as const, signal: AbortSignal.timeout(45_000) };
     let response: Response;
     try {
-      response = await request(`${base}${encodeURIComponent(key)}`, options);
+      const path = key.split('/').map(encodeURIComponent).join('/');
+      response = await request(`${base}${path}`, options);
     } catch {
       throw new Error(`R2 ${method} 요청 실패 (${key})`);
     }
