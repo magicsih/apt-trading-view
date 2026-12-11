@@ -7,6 +7,10 @@ import {
 const origin = 'http://openapi.seoul.go.kr:8088';
 const service = 'tbLnOpendataRtmsV';
 const pageSize = 1000;
+export function refreshMode(at: string, force = false) {
+  const dayOfWeek = new Date(`${seoulDay(at)}T00:00:00Z`).getUTCDay();
+  return force || dayOfWeek === 0 ? 'full' : 'recent';
+}
 type Row = Record<string, unknown>;
 export type FetchPage = (district: District, year: string, start: number, end: number) => Promise<unknown>;
 const str = (value: unknown) => typeof value === 'string' || typeof value === 'number' ? String(value).trim() : '';

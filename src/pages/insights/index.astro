@@ -1,0 +1,99 @@
+---
+import Base from '../../layouts/Base.astro';
+import '../../styles/insights.css';
+import { comparisons, observations, periods, volumes } from '../../lib/insight-data.ts';
+import { percentChange } from '../../lib/insights.ts';
+import { DISTRICTS } from '../../lib/market.ts';
+
+const count = (value: number) => value.toLocaleString('ko-KR');
+const won = (value: number | null) => value === null ? '–' : `${(value / 10000).toLocaleString('ko-KR', { maximumFractionDigits: 2 })}억원`;
+const pct = (value: number | null) => value === null ? '표본 부족' : `${value > 0 ? '+' : ''}${value.toFixed(1)}%`;
+const change = percentChange(volumes.recent, volumes.prior);
+const comparison = change === null ? '직전 3개월에 확인된 계약이 없어 증감률을 표시할 수 없습니다.'
+  : `${interval(periods.recent)} 계약은 직전 3개월보다 ${change === 0 ? '같은 수준이었습니다' : `${Math.abs(change).toFixed(1)}% ${change > 0 ? '늘었습니다' : '줄었습니다'}`}.`;
+function interval(months: string[]) {
+  const [start, , end] = months;
+  const [beginYear, beginMonth] = start.split('-').map(Number);
+  const [endYear, endMonth] = end.split('-').map(Number);
+  return beginYear === endYear ? `${beginYear}년 ${beginMonth}~${endMonth}월` : `${beginYear}년 ${beginMonth}월~${endYear}년 ${endMonth}월`;
+}
+const max = Math.max(1, ...volumes.monthly.map(({ count }) => count));
+---
+<Base title="서울 아파트 실거래 통계" description="서울 아파트 매매 거래량과 25개 구의 59㎡대·84㎡대 가격 분포를 비교하고, 같은 단지의 가격 흐름과 예산별 거래 단지를 확인하세요.">
+  <div class="wrap insights">
+    <nav class="breadcrumbs" aria-label="현재 위치"><a href="/">서울</a><span aria-hidden="true">/</span><span>거래 통계</span></nav>
+    <div class="insight-heading">
+      <div><h1>서울 아파트 거래 흐름</h1><p>같은 면적의 가격은 어떻게 달라졌는지, 어디에서 거래됐는지 확인하세요.</p></div>
+      <a class="button" href="/insights/budget/">예산으로 단지 찾기</a>
+    </div>
+
+    <section class="insight-block" aria-labelledby="volume-heading">
+      <h2 id="volume-heading">서울 아파트 계약 건수</h2>
+      <dl class="insight-metrics">
+        <div><dt>{interval(periods.recent)}</dt><dd>{count(volumes.recent)}건</dd></div>
+        <div><dt>직전 3개월 대비</dt><dd>{pct(percentChange(volumes.recent, volumes.prior))}</dd><small>{interval(periods.prior)} {count(volumes.prior)}건</small></div>
+        <div><dt>지난해 같은 기간 대비</dt><dd>{pct(percentChange(volumes.recent, volumes.yearAgo))}</dd><small>{interval(periods.yearAgo)} {count(volumes.yearAgo)}건</small></div>
+      </dl>
+      <ul class="volume-bars" aria-label="최근 12개월 계약 건수">
+        {volumes.monthly.map(({ month, count: value, provisional }) => <li>
+          <span>{month}{provisional && <small>잠정</small>}</span>
+          <span aria-hidden="true" class:list={['volume-track', { provisional }]}><span style={`width:${value / max * 100}%`}></span></span>
+          <strong>{count(value)}건</strong>
+        </li>)}
+      </ul>
+      <p class="insight-explanation">{comparison} 계약 신고에는 시차가 있어 최근 월의 잠정 건수는 추가로 달라질 수 있습니다.</p>
+    </section>
+
+    <section class="insight-block" aria-labelledby="price-heading">
+      <div class="insight-top"><div><h2 id="price-heading">전용면적별 가격 흐름</h2><p>{interval(periods.prior)}과 {interval(periods.recent)} 비교</p></div>
+        <fieldset class="insight-filter" data-band-controls hidden><legend class="sr-only">전용면적</legend>
+          {comparisons.map(({ band }, index) => <button type="button" data-band={band} aria-controls={`band-${band}`} aria-pressed={index === 0 ? 'true' : 'false'}>{band}㎡대</button>)}
+        </fieldset>
+      </div>
+      {comparisons.map(({ band, seoul, district }, index) => <div class="insight-band" id={`band-${band}`} data-band-panel hidden={index !== 0}>
+        <dl class="insight-metrics">
+          <div><dt>전체 거래 중위가격</dt><dd>{won(seoul.recent.median)}</dd><small>직전 기간 {won(seoul.prior.median)} · 최근 {count(seoul.recent.count)}건</small></div>
+          <div><dt>같은 단지·같은 면적 변화율</dt><dd>{pct(seoul.change)}</dd><small>비교 가능 {count(seoul.matched)}개 / 거래 단지 {count(seoul.candidates)}개</small></div>
+          <div><dt>가격이 오른 단지</dt><dd>{seoul.direction ? `${count(seoul.direction.up)}개` : '표본 부족'}</dd><small>{seoul.direction && `보합 ${count(seoul.direction.flat)}개 · 하락 ${count(seoul.direction.down)}개`}</small></div>
+        </dl>
+        <p class="insight-explanation">{seoul.direction
+          ? `비교 가능했던 ${count(seoul.matched)}개 단지 중 ${count(seoul.direction.up)}개 단지에서 같은 면적의 가격이 1% 이상 올랐습니다. 이 비교군은 두 기간에 해당 면적의 거래가 각각 3건 이상 있었던 단지를 담고 있습니다.`
+          : '같은 전용면적에서 두 기간 모두 3건 이상 거래된 단지가 10개 미만이라 가격 변화율을 계산에서 제외했습니다.'}</p>
+
+        <h3>자치구별 비교</h3>
+        <table class="district-stats">
+          <thead><tr><th scope="col">자치구</th><th scope="col">계약 건수</th><th scope="col">중위가·가운데 50%</th><th scope="col">같은 단지 변화율</th></tr></thead>
+          <tbody>{district.map((row) => <tr>
+            <th scope="row"><a href={`/seoul/${row.code}/`}>{DISTRICTS[row.code]}</a></th>
+            <td>{count(row.recent.count)}건<small>직전 {count(row.prior.count)}건</small></td>
+            <td>{won(row.recent.median)}<small>{row.recent.low !== null && `${won(row.recent.low)}~${won(row.recent.high)}`}</small></td>
+            <td>{pct(row.change)}<small>비교 {count(row.matched)} / {count(row.candidates)}개 단지</small></td>
+          </tr>)}</tbody>
+        </table>
+      </div>)}
+      <details><summary>계산 기준</summary><p>전용 84㎡대는 84㎡ 이상 85㎡ 미만이며 59㎡대도 같은 방식입니다. 해제 계약을 제외합니다. 비교 기준월은 월말부터 30일 이상 지난 마지막 월입니다. 양 기간에 정확히 같은 면적의 거래가 각각 3건 이상 있어야 비교에 들어갑니다. 단지마다 같은 비중을 주어 변화율의 중위값을 구합니다. 비교 단지가 10개 미만이면 변화율을 표시하지 않습니다.</p></details>
+    </section>
+
+    <section class="insight-block" aria-labelledby="observation-heading">
+      <h2 id="observation-heading">일주일 사이 달라진 거래 건수</h2>
+      {observations.previousDay ? <>
+        <p>{observations.previousDay} 수집본과 {observations.currentDay} 수집본에 공통으로 있는 계약월 기준입니다. 뒤늦게 확인된 신고, 해제, 정정이 함께 반영될 수 있습니다.</p>
+        {observations.changes.length ? <ul class="observation-list">{observations.changes.map((row) => <li><strong>{row.month} 계약</strong> {count(row.before)}건에서 {count(row.after)}건</li>)}</ul> : <p>공통 계약월의 유효 계약 건수 변화가 없습니다.</p>}
+      </> : <p>{observations.currentDay} 자료를 기준으로 표시 중입니다. 일주일 전 수집본이 확보되면 계약월별 변화를 보여줍니다.</p>}
+    </section>
+  </div>
+</Base>
+<script>
+  const controls = document.querySelector<HTMLFieldSetElement>('[data-band-controls]');
+  if (controls) {
+    controls.hidden = false;
+    const buttons = [...controls.querySelectorAll('button')];
+    for (const button of buttons) button.addEventListener('click', () => {
+      for (const control of buttons) {
+        const selected = control === button;
+        control.setAttribute('aria-pressed', String(selected));
+        document.getElementById(`band-${control.dataset.band}`)!.hidden = !selected;
+      }
+    });
+  }
+</script>

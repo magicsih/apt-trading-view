@@ -1,0 +1,57 @@
+name: 서울 실거래 수집과 보관
+on:
+  workflow_dispatch:
+    inputs:
+      full:
+        description: 전체 60개월 수집
+        type: boolean
+        default: false
+  schedule:
+    # 서울시 갱신 예상 구간이 끝난 뒤인 한국시간 오후 10시 30분에 실행한다.
+    - cron: '30 13 * * *'
+
+permissions: {}
+
+concurrency:
+  group: market-archive
+  cancel-in-progress: false
+
+jobs:
+  collect:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: market-data
+    permissions:
+      contents: read
+    outputs:
+      publish: ${{ steps.snapshot.outputs.publish }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version: 24
+      - name: 자료 수집 및 검증
+        id: snapshot
+        env:
+          APT_TRADE_PRICE_API_KEY: ${{ secrets.APT_TRADE_PRICE_API_KEY }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          APT_R2_BUCKET: ${{ vars.APT_R2_BUCKET }}
+          CLOUDFLARE_R2_API_TOKEN: ${{ secrets.CLOUDFLARE_R2_API_TOKEN }}
+          APT_FULL_REFRESH: ${{ inputs.full }}
+        run: |
+          args=(collect)
+          if [[ "$APT_FULL_REFRESH" == true ]]; then args+=(--full); fi
+          node scripts/market-archive.ts "${args[@]}"
+
+  publish:
+    needs: collect
+    if: needs.collect.outputs.publish == 'true' && vars.APT_PUBLISHED_SHA != ''
+    permissions:
+      contents: write
+      actions: read
+    uses: ./.github/workflows/publish-web.yml
+    with:
+      data_only: true
+    secrets: inherit

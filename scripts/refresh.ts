@@ -1,14 +1,12 @@
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 import { gunzipSync, gzipSync } from 'node:zlib';
-import { createSeoulClient, refreshSnapshot } from '../src/lib/seoul.ts';
-import { seoulDay, type Snapshot } from '../src/lib/market.ts';
+import { createSeoulClient, refreshMode, refreshSnapshot } from '../src/lib/seoul.ts';
+import { type Snapshot } from '../src/lib/market.ts';
 
 const path = resolve(process.env.APT_SNAPSHOT_PATH ?? '.data/market.json.gz');
 const at = new Date().toISOString();
-const today = seoulDay(at);
-const isSunday = new Date(`${today}T00:00:00Z`).getUTCDay() === 0;
-const mode = process.argv.includes('--full') || isSunday ? 'full' : 'recent';
+const mode = refreshMode(at, process.argv.includes('--full'));
 try {
   let prior: Snapshot | null = null;
   if (mode === 'recent') {

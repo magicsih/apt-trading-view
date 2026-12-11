@@ -14,6 +14,8 @@ for (const file of files) {
 writeFileSync('dist/_headers', [
   '/*',
   '  X-Content-Type-Options: nosniff',
-  ...(process.env.APT_LIVE === '1' ? ['/search-index.json', '  X-Robots-Tag: noindex'] : ['  X-Robots-Tag: noindex, nofollow']),
+  ...(process.env.APT_LIVE === '1'
+    ? ['', '/search-index.json', '  X-Robots-Tag: noindex', '', '/insights/budget-data.json', '  X-Robots-Tag: noindex']
+    : ['  X-Robots-Tag: noindex, nofollow']),
   '',
 ].join('\n'));

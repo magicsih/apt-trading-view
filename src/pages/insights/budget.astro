@@ -1,0 +1,114 @@
+---
+import Base from '../../layouts/Base.astro';
+import '../../styles/insights.css';
+import { budgetTrades, periods } from '../../lib/insight-data.ts';
+import { AREA_BANDS, budgetMatches } from '../../lib/insights.ts';
+import { DISTRICTS, districtCodes, formatPrice, type District } from '../../lib/market.ts';
+
+const initial = budgetMatches(budgetTrades, periods.recent, 84, 100000);
+---
+<Base title="예산으로 찾는 서울 아파트 실거래" description="전용 59㎡대와 84㎡대 아파트를 예산과 자치구로 골라 최근 실제 계약이 있었던 단지를 찾아보세요.">
+  <div class="wrap insights" data-budget-page data-months={periods.recent.join(',')}>
+    <nav class="breadcrumbs" aria-label="현재 위치"><a href="/">서울</a><span aria-hidden="true">/</span><a href="/insights/">거래 통계</a><span aria-hidden="true">/</span><span>예산 탐색</span></nav>
+    <div class="insight-heading"><div><h1>내 예산으로 거래된 단지</h1><p>{periods.recent[0]}~{periods.recent[2]} 매매 계약 기준</p></div></div>
+    <section class="insight-block" aria-label="예산 검색 결과">
+      <form class="budget-form" data-budget-form hidden>
+        <div class="budget-field"><label for="budget-price">예산 상한 (억원)</label><input id="budget-price" name="price" type="number" value="10" min="0.01" max="1000" step="0.01" required /></div>
+        <div class="budget-field"><label for="budget-area">전용면적</label><select id="budget-area" name="area">{AREA_BANDS.map((band) => <option value={band}>{band}㎡대</option>)}</select></div>
+        <div class="budget-field"><label for="budget-district">자치구</label><select id="budget-district" name="district"><option value="">서울 전체</option>{districtCodes.map((code) => <option value={code}>{DISTRICTS[code]}</option>)}</select></div>
+        <button class="button" type="submit">조건 적용</button>
+      </form>
+      <p class="budget-status" data-budget-status role="status">서울 전체 · 84㎡대 · 10억원 이하 · {initial.length.toLocaleString('ko-KR')}개 단지</p>
+      <p class="summary budget-note">단지별로 조건을 충족한 가장 최근 계약을 표시합니다. 같은 날 여러 건이면 그중 낮은 가격을 보여줍니다.</p>
+      <ul class="budget-results" data-budget-results>
+        {initial.slice(0, 20).map((row) => <li><a href={`/apt/${row.apartmentId}/#area=${row.area}&range=3y`}>
+          <span><strong>{row.name}</strong><small>{DISTRICTS[row.apartmentId.slice(0, 5) as District]} {row.neighborhood} · {row.area}㎡</small></span>
+          <span><strong>{formatPrice(row.price)}원</strong><small>{row.date}</small></span>
+        </a></li>)}
+      </ul>
+      <button class="button more" type="button" data-budget-more data-total={initial.length} hidden>거래 단지 더 보기</button>
+    </section>
+  </div>
+</Base>
+<script>
+  import { budgetMatches, type AreaBand, type BudgetTrade } from '../../lib/insights.ts';
+  import { DISTRICTS, formatPrice, type District } from '../../lib/market.ts';
+  const page = document.querySelector<HTMLElement>('[data-budget-page]');
+  if (page) {
+    const form = page.querySelector<HTMLFormElement>('[data-budget-form]')!;
+    const results = page.querySelector('[data-budget-results]')!;
+    const label = page.querySelector('[data-budget-status]')!;
+    const more = page.querySelector<HTMLButtonElement>('[data-budget-more]')!;
+    const months = page.dataset.months!.split(',');
+    let data: Promise<BudgetTrade[]> | undefined;
+    let applied = { area: 84 as AreaBand, price: 10, district: '' };
+    let limit = 20;
+    let request = 0;
+    function load() {
+      data ??= fetch('/insights/budget-data.json').then((response) => {
+        if (!response.ok) throw new Error('거래 데이터 응답 오류');
+        return response.json() as Promise<BudgetTrade[]>;
+      }).catch((error) => { data = undefined; throw error; });
+      return data;
+    }
+    function render(trades: BudgetTrade[]) {
+      const { area, price, district } = applied;
+      const rows = budgetMatches(trades, months, area, Math.round(price * 10000), district);
+      const location = district ? DISTRICTS[district as District] : '서울 전체';
+      label.textContent = `${location} · ${area}㎡대 · ${price.toLocaleString('ko-KR')}억원 이하 · ${rows.length.toLocaleString('ko-KR')}개 단지`;
+      results.replaceChildren();
+      for (const row of rows.slice(0, limit)) {
+        const li = document.createElement('li');
+        const link = document.createElement('a');
+        link.href = `/apt/${encodeURIComponent(row.apartmentId)}/#area=${encodeURIComponent(row.area)}&range=3y`;
+        const pairs = [[row.name, `${DISTRICTS[row.apartmentId.slice(0, 5) as District]} ${row.neighborhood} · ${row.area}㎡`],
+          [`${formatPrice(row.price)}원`, row.date]];
+        for (const [title, detail] of pairs) {
+          const column = document.createElement('span');
+          const top = document.createElement('strong');
+          const bottom = document.createElement('small');
+          top.textContent = title;
+          bottom.textContent = detail;
+          column.append(top, bottom);
+          link.append(column);
+        }
+        li.append(link);
+        results.append(li);
+      }
+      more.hidden = limit >= rows.length;
+    }
+    form.hidden = false;
+    more.hidden = Number(more.dataset.total) <= limit;
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const fields = new FormData(form);
+      const area = Number(fields.get('area')) as AreaBand;
+      const price = Number(fields.get('price'));
+      const district = String(fields.get('district'));
+      const current = ++request;
+      more.disabled = true;
+      try {
+        const trades = await load();
+        if (current !== request) return;
+        applied = { area, price, district };
+        limit = 20;
+        render(trades);
+      } catch {
+        if (current === request) label.textContent = '거래 자료를 불러오지 못했습니다. 조건 적용을 다시 시도해 주세요.';
+      } finally {
+        if (current === request) more.disabled = false;
+      }
+    });
+    more.addEventListener('click', async () => {
+      const current = ++request;
+      try {
+        const trades = await load();
+        if (current !== request) return;
+        limit += 20;
+        render(trades);
+      } catch {
+        if (current === request) label.textContent = '거래 자료를 불러오지 못했습니다. 다시 시도해 주세요.';
+      }
+    });
+  }
+</script>

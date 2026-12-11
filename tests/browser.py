@@ -31,6 +31,43 @@ def expect_chart_panes(page, stage):
         raise AssertionError(f"{stage} 가격·거래 건수 패널 확인 실패: {page.evaluate(CHART_RECTS)}") from error
 
 
+def verify_insights(context, base, live):
+    page = context.new_page()
+    errors = []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    page.goto(base)
+    page.get_by_role("navigation", name="주 메뉴").get_by_role("link", name="거래 통계").click()
+    expect(page.get_by_role("heading", name="서울 아파트 거래 흐름")).to_be_visible()
+    expect(page.locator(".volume-bars li")).to_have_count(12)
+    expect(page.locator("#band-84 tbody tr")).to_have_count(25)
+    expect(page.get_by_role("heading", name="일주일 사이 달라진 거래 건수")).to_be_visible()
+    page.get_by_role("button", name="59㎡대").click()
+    expect(page.locator("#band-84")).to_be_hidden()
+    expect(page.locator("#band-59 tbody tr")).to_have_count(25)
+    expect(page.get_by_role("button", name="59㎡대")).to_have_attribute("aria-pressed", "true")
+    assert page.evaluate("document.documentElement.scrollWidth === innerWidth")
+
+    page.get_by_role("link", name="예산으로 단지 찾기").click()
+    expect(page.get_by_role("heading", name="내 예산으로 거래된 단지")).to_be_visible()
+    if live:
+        assert page.locator("[data-budget-results] li").count() > 0
+    page.get_by_label("예산 상한 (억원)").fill("0.01")
+    page.get_by_role("button", name="조건 적용").click()
+    expect(page.get_by_role("status")).to_contain_text("0개 단지")
+    page.get_by_label("예산 상한 (억원)").fill("100")
+    page.get_by_label("전용면적", exact=True).select_option("59")
+    page.get_by_label("자치구", exact=True).select_option("11710")
+    page.get_by_role("button", name="조건 적용").click()
+    expect(page.get_by_role("status")).to_contain_text("송파구 · 59㎡대 · 100억원 이하")
+    item = page.locator("[data-budget-results] a").first
+    expect(item).to_be_visible()
+    expect(item).to_contain_text("송파구")
+    item.click()
+    expect(page.locator("[data-apartment]")).to_be_visible()
+    assert not errors, errors
+    page.close()
+
+
 def verify(browser, base, viewport, live, screenshots):
     touch = viewport["width"] < 640
     context = browser.new_context(viewport=viewport, locale="ko-KR", has_touch=touch, is_mobile=touch)
@@ -125,10 +162,13 @@ def verify(browser, base, viewport, live, screenshots):
     sitemap = ElementTree.fromstring(page.request.get(f"{base}/sitemap.xml").text())
     assert len(sitemap) > 26 if live else len(sitemap) == 0
     assert ("Sitemap: https://apt.seorilabs.com/sitemap.xml" if live else "Disallow: /") in robots
+    if live:
+        assert "https://apt.seorilabs.com/insights/" in ElementTree.tostring(sitemap, encoding="unicode")
+    verify_insights(context, base, live)
     assert not errors, errors
     nojs.context.close()
     context.close()
-    print(f"{browser.browser_type.name} {viewport['width']}px 검색·차트·계약 내역·공유·색인 검사 통과", flush=True)
+    print(f"{browser.browser_type.name} {viewport['width']}px 검색·차트·통계·예산·공유·색인 검사 통과", flush=True)
 
 
 def main():

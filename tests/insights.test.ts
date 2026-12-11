@@ -1,0 +1,45 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { budgetMatches, compareArea, maturePeriods, observationChanges } from '../src/lib/insights.ts';
+import { fixtureSnapshot } from '../src/lib/fixture.ts';
+import { type Trade } from '../src/lib/market.ts';
+
+const t: Trade = { apartmentId: '11710-a', name: '테스트단지', neighborhood: '가락동', lot: '1', area: '84.91', date: '2026-10-01', price: 100000, floor: 5, type: 'brokered', cancelled: false };
+const periods = maturePeriods('2026-12-11');
+
+test('비교는 신고 기간이 지난 월부터 시작하고 전년과 같은 달을 찾는다', () => {
+  assert.deepEqual(periods, { recent: ['2026-08', '2026-09', '2026-10'], prior: ['2026-05', '2026-06', '2026-07'], yearAgo: ['2025-08', '2025-09', '2025-10'] });
+  assert.equal(maturePeriods('2026-11-30').recent.at(-1), '2026-10');
+  assert.equal(maturePeriods('2026-11-29').recent.at(-1), '2026-09');
+});
+
+test('같은 단지·같은 전용면적을 비교하고 한 단지에 같은 비중을 둔다', () => {
+  const rows: Trade[] = [];
+  for (const [id, area, price, count] of [['11710-a', '84.91', 110000, 3], ['11710-a', '84.92', 130000, 6], ['11710-b', '84.91', 90000, 3], ['11710-c', '84.99', 150000, 2]] as const) {
+    rows.push(...Array.from({ length: count }, () => ({ ...t, apartmentId: id, area, price })));
+    rows.push(...Array.from({ length: 3 }, () => ({ ...t, apartmentId: id, area, price: 100000, date: '2026-07-03' })));
+  }
+  rows.push({ ...t, price: 900000, cancelled: true });
+  const result = compareArea(rows, periods, 84, 2);
+  assert.equal(result.candidates, 3);
+  assert.equal(result.matched, 2);
+  assert.equal(result.recent.count, 14);
+  assert.equal(result.change?.toFixed(1), '5.0');
+  assert.deepEqual(result.direction, { up: 1, flat: 0, down: 1 });
+  assert.equal(compareArea(rows, periods, 84, 3).change, null);
+});
+
+test('예산 검색은 유효한 계약을 단지별 최신 건으로 보여준다', () => {
+  const items = [t, { ...t, date: '2026-10-04', price: 110000 }, { ...t, date: '2026-10-03', price: 95000 }, { ...t, area: '59.99', date: '2026-10-05' }, { ...t, date: '2026-10-06', price: 90000, cancelled: true }];
+  const matches = budgetMatches(items, periods.recent, 84, 100000, '11710');
+  assert.deepEqual(matches.map(({ date, price }) => [date, price]), [['2026-10-03', 95000]]);
+  assert.equal(budgetMatches(items, periods.recent, 84, 100000, '11740').length, 0);
+});
+
+test('관측일 비교는 공통 계약월에 대해서만 유효 건수의 순증감을 집계한다', () => {
+  const before = fixtureSnapshot('2026-11-30T13:40:00.000Z');
+  const after = fixtureSnapshot('2026-12-07T13:40:00.000Z');
+  before.partitions = [{ district: '11710', month: '2026-10', fetchedAt: before.collectedAt, rows: [t], unmatched: 0 }];
+  after.partitions = [{ ...before.partitions[0], rows: [{ ...t, cancelled: true }] }, { ...before.partitions[0], month: '2026-11', rows: [{ ...t, date: '2026-11-01' }] }];
+  assert.deepEqual(observationChanges(before, after), [{ month: '2026-10', before: 1, after: 0 }]);
+});
