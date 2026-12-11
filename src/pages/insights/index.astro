@@ -1,4 +1,5 @@
 ---
+import { sitePath } from '../../lib/site-path.ts';
 import Base from '../../layouts/Base.astro';
 import '../../styles/insights.css';
 import { annual, comparisons, observations, periods, volumes } from '../../lib/insight-data.ts';
@@ -22,10 +23,10 @@ const yearToDate = annual.yearToDate;
 ---
 <Base title="서울 아파트 실거래 통계" description="서울 아파트 매매 거래량과 25개 구의 59㎡대·84㎡대 가격 분포를 비교하고, 같은 단지의 가격 흐름과 예산별 거래 단지를 확인하세요.">
   <div class="wrap insights">
-    <nav class="breadcrumbs" aria-label="현재 위치"><a href="/">서울</a><span aria-hidden="true">/</span><span>거래 통계</span></nav>
+    <nav class="breadcrumbs" aria-label="현재 위치"><a href={sitePath('/')}>서울</a><span aria-hidden="true">/</span><span>거래 통계</span></nav>
     <div class="insight-heading">
       <div><h1>서울 아파트 거래 흐름</h1><p>같은 면적의 가격은 어떻게 달라졌는지, 어디에서 거래됐는지 확인하세요.</p></div>
-      <a class="button" href="/insights/budget/">예산으로 단지 찾기</a>
+      <a class="button" href={sitePath('/insights/budget/')}>예산으로 단지 찾기</a>
     </div>
 
     <section class="insight-block" aria-labelledby="volume-heading">
@@ -84,7 +85,7 @@ const yearToDate = annual.yearToDate;
         <table class="district-stats">
           <thead><tr><th scope="col">자치구</th><th scope="col">계약 건수</th><th scope="col">중위가·가운데 50%</th><th scope="col">같은 단지 변화율</th></tr></thead>
           <tbody>{district.map((row) => <tr>
-            <th scope="row"><a href={`/seoul/${row.code}/`}>{DISTRICTS[row.code]}</a></th>
+            <th scope="row"><a href={sitePath(`/seoul/${row.code}/`)}>{DISTRICTS[row.code]}</a></th>
             <td>{count(row.recent.count)}건<small>직전 {count(row.prior.count)}건</small></td>
             <td>{won(row.recent.median)}<small>{row.recent.low !== null && `${won(row.recent.low)}~${won(row.recent.high)}`}</small></td>
             <td>{pct(row.change)}<small>비교 {count(row.matched)} / {count(row.candidates)}개 단지</small></td>

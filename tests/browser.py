@@ -3,6 +3,7 @@ import json
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from threading import Thread
 from urllib.parse import parse_qs, urlsplit
 from xml.etree import ElementTree
@@ -71,7 +72,7 @@ def verify_insights(context, base, live):
     page.close()
 
 
-def verify(browser, base, viewport, live, screenshots):
+def verify(browser, base, viewport, live, screenshots, site_url):
     touch = viewport["width"] < 640
     context = browser.new_context(viewport=viewport, locale="ko-KR", has_touch=touch, is_mobile=touch)
     context.set_default_timeout(8000)
@@ -101,7 +102,7 @@ def verify(browser, base, viewport, live, screenshots):
     trade_table = page.get_by_role("table", name="선택한 전용면적의 개별 거래")
     expect(trade_table).to_be_visible()
     canonical = page.locator('link[rel="canonical"]').get_attribute("href")
-    assert canonical == f"https://apt.seorilabs.com{urlsplit(page.url).path}"
+    assert canonical == urlsplit(site_url)._replace(path=urlsplit(page.url).path).geturl()
     details = json.loads(page.locator("[data-apartment-data]").text_content())
     default_area = details["defaultArea"]
     expect(page.get_by_label("전용면적", exact=True)).to_have_value(default_area)
@@ -164,9 +165,9 @@ def verify(browser, base, viewport, live, screenshots):
     robots = page.request.get(f"{base}/robots.txt").text()
     sitemap = ElementTree.fromstring(page.request.get(f"{base}/sitemap.xml").text())
     assert len(sitemap) > 26 if live else len(sitemap) == 0
-    assert ("Sitemap: https://apt.seorilabs.com/sitemap.xml" if live else "Disallow: /") in robots
+    assert (f"Sitemap: {site_url}/sitemap.xml" if live else "Disallow: /") in robots
     if live:
-        assert "https://apt.seorilabs.com/insights/" in ElementTree.tostring(sitemap, encoding="unicode")
+        assert f"{site_url}/insights/" in ElementTree.tostring(sitemap, encoding="unicode")
     verify_insights(context, base, live)
     assert not errors, errors
     nojs.context.close()
@@ -179,17 +180,31 @@ def main():
     parser.add_argument("--live", action="store_true")
     parser.add_argument("--dir", type=Path, default=Path("dist"))
     parser.add_argument("--screenshots", type=Path)
+    parser.add_argument("--site-url", default="https://apt.seorilabs.com")
     args = parser.parse_args()
     if args.screenshots:
         args.screenshots.mkdir(parents=True, exist_ok=True)
-    handler = partial(StaticFiles, directory=args.dir)
+    site_url = args.site_url.rstrip("/")
+    site_path = urlsplit(site_url).path
+    with TemporaryDirectory() as temp:
+        directory = args.dir
+        if site_path:
+            directory = Path(temp)
+            mount = directory / site_path.lstrip("/")
+            mount.parent.mkdir(parents=True, exist_ok=True)
+            mount.symlink_to(args.dir.resolve(), target_is_directory=True)
+        serve(directory, site_path, site_url, args)
+
+
+def serve(directory, site_path, site_url, args):
+    handler = partial(StaticFiles, directory=directory)
     with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server, sync_playwright() as playwright:
         Thread(target=server.serve_forever, daemon=True).start()
-        base = f"http://127.0.0.1:{server.server_port}"
+        base = f"http://127.0.0.1:{server.server_port}{site_path}"
         try:
             for kind, width, height in [("chromium", 1440, 950), ("webkit", 390, 844)]:
                 with getattr(playwright, kind).launch() as browser:
-                    verify(browser, base, {"width": width, "height": height}, args.live, args.screenshots)
+                    verify(browser, base, {"width": width, "height": height}, args.live, args.screenshots, site_url)
         finally:
             server.shutdown()
 

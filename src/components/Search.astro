@@ -8,6 +8,7 @@
   <noscript><p>아래 지역별 목록에서 단지를 찾을 수 있습니다.</p></noscript>
 </div>
 <script>
+  import { sitePath } from '../lib/site-path.ts';
   type Result = { id: string; name: string; district: string; neighborhood: string; lot: string };
   const node = document.querySelector<HTMLInputElement>('#apt-search');
   const results = document.querySelector<HTMLUListElement>('#search-results');
@@ -15,7 +16,7 @@
   const normalize = (s: string) => s.normalize('NFC').toLocaleLowerCase('ko');
   let index: Promise<(Result & { terms: string })[]> | undefined;
   function loadIndex() {
-    index ??= fetch('/search-index.json').then((response) => {
+    index ??= fetch(sitePath('/search-index.json')).then((response) => {
       if (!response.ok) throw new Error('검색 목록 오류');
       return response.json() as Promise<Result[]>;
     }).then((entries) => entries.map((entry) => ({ ...entry,
@@ -41,7 +42,7 @@
         for (const entry of matches.slice(0, 12)) {
           const li = document.createElement('li');
           const link = document.createElement('a');
-          link.href = `/apt/${encodeURIComponent(entry.id)}/`;
+          link.href = sitePath(`/apt/${encodeURIComponent(entry.id)}/`);
           const name = document.createElement('strong');
           name.textContent = entry.name;
           const location = document.createElement('span');

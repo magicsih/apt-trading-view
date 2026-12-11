@@ -1,4 +1,5 @@
 ---
+import { sitePath } from '../../lib/site-path.ts';
 import Base from '../../layouts/Base.astro';
 import '../../styles/insights.css';
 import { budgetTrades, periods } from '../../lib/insight-data.ts';
@@ -9,7 +10,7 @@ const initial = budgetMatches(budgetTrades, periods.recent, 84, 100000);
 ---
 <Base title="예산으로 찾는 서울 아파트 실거래" description="전용 59㎡대와 84㎡대 아파트를 예산과 자치구로 골라 최근 실제 계약이 있었던 단지를 찾아보세요.">
   <div class="wrap insights" data-budget-page data-months={periods.recent.join(',')}>
-    <nav class="breadcrumbs" aria-label="현재 위치"><a href="/">서울</a><span aria-hidden="true">/</span><a href="/insights/">거래 통계</a><span aria-hidden="true">/</span><span>예산 탐색</span></nav>
+    <nav class="breadcrumbs" aria-label="현재 위치"><a href={sitePath('/')}>서울</a><span aria-hidden="true">/</span><a href={sitePath('/insights/')}>거래 통계</a><span aria-hidden="true">/</span><span>예산 탐색</span></nav>
     <div class="insight-heading"><div><h1>내 예산으로 거래된 단지</h1><p>{periods.recent[0]}~{periods.recent[2]} 매매 계약 기준</p></div></div>
     <section class="insight-block" aria-label="예산 검색 결과">
       <form class="budget-form" data-budget-form hidden>
@@ -21,7 +22,7 @@ const initial = budgetMatches(budgetTrades, periods.recent, 84, 100000);
       <p class="budget-status" data-budget-status role="status">서울 전체 · 84㎡대 · 10억원 이하 · {initial.length.toLocaleString('ko-KR')}개 단지</p>
       <p class="summary budget-note">단지별로 조건을 충족한 가장 최근 계약을 골라 가격이 높은 순으로 보여줍니다. 같은 날 여러 건이면 가장 낮은 가격을 표시합니다.</p>
       <ul class="budget-results" data-budget-results>
-        {initial.slice(0, 20).map((row) => <li><a href={`/apt/${row.apartmentId}/#area=${row.area}&range=3y`}>
+        {initial.slice(0, 20).map((row) => <li><a href={sitePath(`/apt/${row.apartmentId}/#area=${row.area}&range=3y`)}>
           <span><strong>{row.name}</strong><small>{DISTRICTS[row.apartmentId.slice(0, 5) as District]} {row.neighborhood} · {row.area}㎡</small></span>
           <span><strong>{formatPrice(row.price)}원</strong><small>{row.date}</small></span>
         </a></li>)}
@@ -31,6 +32,7 @@ const initial = budgetMatches(budgetTrades, periods.recent, 84, 100000);
   </div>
 </Base>
 <script>
+  import { sitePath } from '../../lib/site-path.ts';
   import { budgetMatches, type AreaBand, type BudgetTrade } from '../../lib/insights.ts';
   import { DISTRICTS, formatPrice, type District } from '../../lib/market.ts';
   const page = document.querySelector<HTMLElement>('[data-budget-page]');
@@ -45,7 +47,7 @@ const initial = budgetMatches(budgetTrades, periods.recent, 84, 100000);
     let limit = 20;
     let request = 0;
     function load() {
-      data ??= fetch('/insights/budget-data.json').then((response) => {
+      data ??= fetch(sitePath('/insights/budget-data.json')).then((response) => {
         if (!response.ok) throw new Error('거래 데이터 응답 오류');
         return response.json() as Promise<BudgetTrade[]>;
       }).catch((error) => { data = undefined; throw error; });
@@ -60,7 +62,7 @@ const initial = budgetMatches(budgetTrades, periods.recent, 84, 100000);
       for (const row of rows.slice(0, limit)) {
         const li = document.createElement('li');
         const link = document.createElement('a');
-        link.href = `/apt/${encodeURIComponent(row.apartmentId)}/#area=${encodeURIComponent(row.area)}&range=3y`;
+        link.href = sitePath(`/apt/${encodeURIComponent(row.apartmentId)}/#area=${encodeURIComponent(row.area)}&range=3y`);
         const pairs = [[row.name, `${DISTRICTS[row.apartmentId.slice(0, 5) as District]} ${row.neighborhood} · ${row.area}㎡`],
           [`${formatPrice(row.price)}원`, row.date]];
         for (const [title, detail] of pairs) {
