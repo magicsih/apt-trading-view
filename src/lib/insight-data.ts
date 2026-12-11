@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { snapshot } from './catalog.ts';
 import { seoulDay, districtCodes, monthsEnding } from './market.ts';
-import { AREA_BANDS, compareArea, isInBand, maturePeriods, type BudgetTrade, type observationChanges } from './insights.ts';
+import { AREA_BANDS, annualMarket, compareArea, isInBand, maturePeriods, type BudgetTrade, type observationChanges } from './insights.ts';
 
 type Observations = { currentDay: string; previousDay: string | null; changes: ReturnType<typeof observationChanges> };
 function loadObservations(): Observations {
@@ -19,6 +19,7 @@ function loadObservations(): Observations {
 export const observations = loadObservations();
 export const periods = maturePeriods(observations.currentDay);
 const trades = snapshot.partitions.flatMap(({ rows }) => rows.filter((row) => !row.cancelled));
+export const annual = annualMarket(trades, observations.currentDay, periods.recent[2]);
 const districtTrades = Map.groupBy(trades, (row) => row.apartmentId.slice(0, 5));
 const countMonths = new Map<string, number>();
 for (const trade of trades) {

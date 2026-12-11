@@ -20,6 +20,41 @@ export const isInBand = (trade: Pick<Trade, 'area'>, band: AreaBand) => Math.flo
 export const percentChange = (value: number, base: number) => base ? ((value - base) / base) * 100 : null;
 const median = (values: number[]) => (values[Math.floor(values.length / 2)] + values[Math.floor((values.length - 1) / 2)]) / 2;
 
+export function annualMarket(trades: readonly Trade[], observedDay: string, matureThrough: string) {
+  const byMonth = Map.groupBy(trades.filter((trade) => !trade.cancelled), ({ date }) => date.slice(0, 7));
+  const [matureYear, matureMonth] = matureThrough.split('-').map(Number);
+  const observedYear = Number(observedDay.slice(0, 4));
+  const years = [...new Set([...byMonth.keys()].map((month) => Number(month.slice(0, 4))))].sort(byPrice);
+
+  function coveredTrades(year: number, through: number) {
+    const end = `${year}-${String(through).padStart(2, '0')}`;
+    const groups = monthsEnding(end, through).map((month) => byMonth.get(month) ?? []);
+    return groups.some((group) => !group.length) ? null : groups.flat();
+  }
+
+  const medianFor = (rows: Trade[], band: AreaBand) => {
+    const prices = rows.filter((trade) => isInBand(trade, band)).map(({ price }) => price).sort(byPrice);
+    return prices.length ? median(prices) : null;
+  };
+  const completed = years.filter((year) => year < matureYear || (year === matureYear && matureMonth === 12)).flatMap((year) => {
+    const rows = coveredTrades(year, 12);
+    if (!rows) return [];
+    const previous = coveredTrades(year - 1, 12);
+    return [{
+      year, count: rows.length, median59: medianFor(rows, 59), median84: medianFor(rows, 84),
+      change: previous ? percentChange(rows.length, previous.length) : null,
+    }];
+  });
+
+  const current = observedYear === matureYear ? coveredTrades(observedYear, matureMonth) : null;
+  const previous = current ? coveredTrades(observedYear - 1, matureMonth) : null;
+  const yearToDate = current ? {
+    year: observedYear, through: matureMonth, count: current.length, previousCount: previous?.length ?? null,
+    change: previous ? percentChange(current.length, previous.length) : null,
+  } : null;
+  return { completed, yearToDate };
+}
+
 function describe(values: number[]) {
   values.sort(byPrice);
   const count = values.length;

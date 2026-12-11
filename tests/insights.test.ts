@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { budgetMatches, compareArea, maturePeriods, observationChanges } from '../src/lib/insights.ts';
+import { annualMarket, budgetMatches, compareArea, maturePeriods, observationChanges } from '../src/lib/insights.ts';
 import { fixtureSnapshot } from '../src/lib/fixture.ts';
 import { type Trade } from '../src/lib/market.ts';
 
@@ -11,6 +11,25 @@ test('비교는 신고 기간이 지난 월부터 시작하고 전년과 같은 
   assert.deepEqual(periods, { recent: ['2026-08', '2026-09', '2026-10'], prior: ['2026-05', '2026-06', '2026-07'], yearAgo: ['2025-08', '2025-09', '2025-10'] });
   assert.equal(maturePeriods('2026-11-30').recent.at(-1), '2026-10');
   assert.equal(maturePeriods('2026-11-29').recent.at(-1), '2026-09');
+});
+
+test('연도별 통계는 빈 달이 있는 연도를 제외하고 올해 누계를 전년 같은 달과 비교한다', () => {
+  const rows: Trade[] = [{ ...t, date: '2023-12-01' }];
+  for (const year of [2024, 2025]) {
+    for (const month of Array.from({ length: 12 }, (_, index) => String(index + 1).padStart(2, '0'))) {
+      rows.push({ ...t, date: `${year}-${month}-01`, price: year === 2024 ? 90000 : 100000 });
+    }
+  }
+  rows.push({ ...t, date: '2026-01-01', price: 105000 }, { ...t, date: '2026-02-01', price: 110000 },
+    { ...t, date: '2026-02-03', area: '59.97', price: 70000 }, { ...t, date: '2026-02-04', cancelled: true },
+    { ...t, date: '2026-03-01' });
+  const report = annualMarket(rows, '2026-04-10', '2026-02');
+  assert.deepEqual(report.completed.map(({ year, count, median84, change }) => [year, count, median84, change]), [
+    [2024, 12, 90000, null], [2025, 12, 100000, 0],
+  ]);
+  assert.deepEqual(report.yearToDate, { year: 2026, through: 2, count: 3, previousCount: 2, change: 50 });
+  assert.equal(annualMarket(rows, '2026-01-10', '2025-11').yearToDate, null);
+  assert.equal(annualMarket(rows.filter(({ date }) => date !== '2025-01-01'), '2026-04-10', '2026-02').yearToDate?.previousCount, null);
 });
 
 test('같은 단지·같은 전용면적을 비교하고 한 단지에 같은 비중을 둔다', () => {

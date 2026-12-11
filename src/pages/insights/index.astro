@@ -1,7 +1,7 @@
 ---
 import Base from '../../layouts/Base.astro';
 import '../../styles/insights.css';
-import { comparisons, observations, periods, volumes } from '../../lib/insight-data.ts';
+import { annual, comparisons, observations, periods, volumes } from '../../lib/insight-data.ts';
 import { percentChange } from '../../lib/insights.ts';
 import { DISTRICTS } from '../../lib/market.ts';
 
@@ -18,6 +18,7 @@ function interval(months: string[]) {
   return beginYear === endYear ? `${beginYear}년 ${beginMonth}~${endMonth}월` : `${beginYear}년 ${beginMonth}월~${endYear}년 ${endMonth}월`;
 }
 const max = Math.max(1, ...volumes.monthly.map(({ count }) => count));
+const yearToDate = annual.yearToDate;
 ---
 <Base title="서울 아파트 실거래 통계" description="서울 아파트 매매 거래량과 25개 구의 59㎡대·84㎡대 가격 분포를 비교하고, 같은 단지의 가격 흐름과 예산별 거래 단지를 확인하세요.">
   <div class="wrap insights">
@@ -42,6 +43,25 @@ const max = Math.max(1, ...volumes.monthly.map(({ count }) => count));
         </li>)}
       </ul>
       <p class="insight-explanation">{comparison} 계약 신고에는 시차가 있어 최근 월의 잠정 건수는 추가로 달라질 수 있습니다.</p>
+    </section>
+
+    <section class="insight-block" id="annual" aria-labelledby="annual-heading">
+      <h2 id="annual-heading">연도별 서울 아파트 거래</h2>
+      {annual.completed.length ? <table class="district-stats" aria-labelledby="annual-heading">
+        <thead><tr><th scope="col">연도</th><th scope="col">계약 건수</th><th scope="col">59㎡대 중위가</th><th scope="col">84㎡대 중위가</th></tr></thead>
+        <tbody>{annual.completed.map((row) => <tr>
+          <th scope="row">{row.year}년</th>
+          <td>{count(row.count)}건{row.change !== null && <small>전년 대비 {pct(row.change)}</small>}</td>
+          <td>{won(row.median59)}</td><td>{won(row.median84)}</td>
+        </tr>)}</tbody>
+      </table> : <p>1월부터 12월까지 매달 거래가 확인된 연도가 없습니다.</p>}
+      {yearToDate && <p class="insight-explanation">
+        <strong>{yearToDate.year}년 {yearToDate.through === 1 ? '1월' : `1~${yearToDate.through}월`} 누계 {count(yearToDate.count)}건</strong>
+        {yearToDate.previousCount !== null
+          ? ` · 전년 동기 ${count(yearToDate.previousCount)}건 대비 ${pct(yearToDate.change)}`
+          : ' · 전년 동기 수집 자료 부족'}
+      </p>}
+      <p>신고 기간이 지나고 1~12월 모두 유효 거래가 확인된 해를 연간 표에 표시합니다. 올해 누계도 신고 기간이 지난 월까지 집계합니다. 면적대별 중위가격은 해당 해에 거래된 계약의 가운데 가격입니다.</p>
     </section>
 
     <section class="insight-block" aria-labelledby="price-heading">
