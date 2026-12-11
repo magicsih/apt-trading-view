@@ -2,7 +2,12 @@
 
 서울 25개 구 아파트 매매 실거래가를 단지·전용면적별로 보여준다. 월 중위가와 최저·최고가, 거래 건수는 계약일을 기준으로 계산한다. 상세한 데이터 판단과 파일 다운로드 검토 결과는 [설계 문서](docs/design/seoul-apt-chart/design.md)에 있다.
 
-`/insights/`에서 서울 거래 흐름과 25개 구의 가격 분포를 비교하고, `/insights/budget/`에서 예산에 맞는 과거 계약을 찾을 수 있다. 표본 기준과 관측 이력은 [통계 설계](docs/design/seoul-market-insights/design.md)에 적었다.
+`/insights/`에서 서울 거래 흐름과 25개 구의 가격·거래량 순위를 비교하고, `/insights/budget/`에서 예산에 맞는 과거 계약을 찾을 수 있다. 표본 기준과 관측 이력은 [통계 설계](docs/design/seoul-market-insights/design.md)에 적었다.
+
+### 단지 댓글과 방문 측정
+
+- [HTML Comment Box 설치 화면](https://www.htmlcommentbox.com/)에 운영자 Google 계정으로 로그인한 뒤 운영자용 공개 삽입 코드에 들어 있는 `mod` 값을 저장소 Actions 변수 `APT_HCB_MOD`에 등록한다. 공개 웹을 다시 빌드하면 단지 상세에 댓글 버튼이 표시된다. 사용자는 가입과 이메일 입력 없이 글을 남기며, 운영자는 해당 서비스의 화면에서 댓글을 승인하거나 삭제할 수 있다. 이 값은 방문자에게 공개되는 위젯 값이다.
+- 공개 빌드에는 Google Tag Manager 컨테이너 `GTM-NRT3QJ8Z`가 로드된다. Analytics에서 사용할 Google 태그와 수집 설정은 해당 컨테이너에서 관리한다.
 
 ## 로컬 실행
 

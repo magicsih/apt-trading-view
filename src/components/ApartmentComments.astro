@@ -1,0 +1,80 @@
+---
+interface Props { apartmentId: string }
+const { apartmentId } = Astro.props;
+const moderator = process.env.APT_HCB_MOD?.trim();
+const thread = new URL(`/apt/${apartmentId}/`, 'https://apt.seorilabs.com').href;
+---
+{moderator && <section class="trade-card apartment-comments" aria-labelledby="comments-heading"
+  data-apartment-comments data-thread={thread} data-moderator={moderator}>
+  <h2 id="comments-heading">단지 댓글</h2>
+  <p>가입 없이 이 단지에 대한 의견을 남길 수 있습니다.</p>
+  <button class="button" type="button" data-open-comments>댓글 보기</button>
+  <p role="status" data-comment-status></p>
+  <div id="HCB_comment_box" hidden></div>
+  <noscript><p>댓글을 보려면 JavaScript를 켜 주세요.</p></noscript>
+</section>}
+<style>
+  .apartment-comments { padding: 18px; }
+  .apartment-comments p { color: var(--muted); margin: 5px 0 10px; }
+  .apartment-comments p:empty { display: none; }
+</style>
+<script>
+  const comments = document.querySelector<HTMLElement>('[data-apartment-comments]');
+  if (comments) {
+    const button = comments.querySelector<HTMLButtonElement>('[data-open-comments]')!;
+    const status = comments.querySelector<HTMLElement>('[data-comment-status]')!;
+    const box = comments.querySelector<HTMLElement>('#HCB_comment_box')!;
+    const host = 'https://www.htmlcommentbox.com';
+    const showDate = 4;
+    const allowReplies = 16384;
+    button.addEventListener('click', () => {
+      button.disabled = true;
+      status.textContent = '댓글을 불러오는 중입니다.';
+      const labels = {
+        PAGE: comments.dataset.thread!,
+        comments_header: '댓글',
+        name_label: '닉네임',
+        content_label: '이 단지에 대한 의견을 남겨 주세요',
+        submit: '등록',
+        no_comments_msg: '아직 댓글이 없습니다.',
+        anonymous: '익명',
+        add: '댓글 작성',
+        again: '댓글 더 쓰기',
+        reply: '답글',
+        flag: '신고',
+        like: '좋아요',
+        msg_thankyou: '댓글을 등록했습니다.',
+        msg_approval_required: '관리자 확인 후 댓글이 표시됩니다.',
+        err_comment_empty: '댓글 내용을 입력해 주세요.',
+        RELATIVE_DATES: false,
+      };
+      Object.assign(window, { hcb_user: labels });
+      if (!document.querySelector('[data-comment-styles]')) {
+        const css = document.createElement('link');
+        css.rel = 'stylesheet';
+        css.href = `${host}/static/skins/simple/skin.css`;
+        css.dataset.commentStyles = '';
+        document.head.append(css);
+      }
+      const url = new URL('/jread', host);
+      url.search = new URLSearchParams({
+        page: labels.PAGE, mod: comments.dataset.moderator!, opts: String(showDate | allowReplies),
+        num: '10', ts: String(Date.now()),
+      }).toString();
+      const script = document.createElement('script');
+      script.src = url.href;
+      script.async = true;
+      script.addEventListener('load', () => {
+        box.hidden = false;
+        status.textContent = '';
+        button.hidden = true;
+      }, { once: true });
+      script.addEventListener('error', () => {
+        script.remove();
+        status.textContent = '댓글을 불러오지 못했습니다. 다시 시도해 주세요.';
+        button.disabled = false;
+      }, { once: true });
+      document.head.append(script);
+    });
+  }
+</script>

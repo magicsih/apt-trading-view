@@ -56,6 +56,7 @@ jobs:
           APT_SITE_URL: ${{ steps.pages.outputs.base_url }}
           APT_GOOGLE_VERIFICATION: ${{ vars.APT_GOOGLE_VERIFICATION }}
           APT_NAVER_VERIFICATION: ${{ vars.APT_NAVER_VERIFICATION }}
+          APT_HCB_MOD: ${{ vars.APT_HCB_MOD }}
         run: |
           npm ci
           npm run build
@@ -67,7 +68,11 @@ jobs:
       - name: 공개용 브라우저 검증
         env:
           APT_SITE_URL: ${{ steps.pages.outputs.base_url }}
-        run: python tests/browser.py --live --site-url "$APT_SITE_URL"
+          APT_COMMENTS_ENABLED: ${{ vars.APT_HCB_MOD != '' }}
+        run: |
+          args=(--live --site-url "$APT_SITE_URL")
+          if [[ "$APT_COMMENTS_ENABLED" == true ]]; then args+=(--comments); fi
+          python tests/browser.py "${args[@]}"
       - uses: actions/upload-pages-artifact@v5.0.0
         with:
           path: dist

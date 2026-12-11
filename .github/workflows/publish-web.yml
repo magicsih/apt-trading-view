@@ -99,10 +99,16 @@ jobs:
           APT_LIVE: '1'
           APT_GOOGLE_VERIFICATION: ${{ vars.APT_GOOGLE_VERIFICATION }}
           APT_NAVER_VERIFICATION: ${{ vars.APT_NAVER_VERIFICATION }}
+          APT_HCB_MOD: ${{ vars.APT_HCB_MOD }}
         run: npm run build
       - run: pip install playwright==1.63.0
       - run: python -m playwright install --with-deps chromium webkit
-      - run: python tests/browser.py --live
+      - env:
+          APT_COMMENTS_ENABLED: ${{ vars.APT_HCB_MOD != '' }}
+        run: |
+          args=(--live)
+          if [[ "$APT_COMMENTS_ENABLED" == true ]]; then args+=(--comments); fi
+          python tests/browser.py "${args[@]}"
       - name: Pages에 공개
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
