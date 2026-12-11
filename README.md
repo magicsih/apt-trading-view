@@ -11,10 +11,10 @@ npm ci
 npm run dev
 ```
 
-사용자가 지정한 서울시 인증 설정으로 전체 자료를 수집한다. `.data/market.json.gz`는 Git에 포함하지 않는다. 일반 로컬 빌드는 색인 금지 상태다.
+`APT_TRADE_PRICE_API_KEY`가 설정된 로컬 환경 파일로 전체 자료를 수집한다. `.data/market.json.gz`는 Git에 포함하지 않는다. 일반 로컬 빌드는 색인 금지 상태다.
 
 ```sh
-node --env-file=/Users/syous/.config/seorilabs/data/seoul.env scripts/refresh.ts --full
+node --env-file=/path/to/seoul.env scripts/refresh.ts --full
 npm run build
 npm run preview
 ```
