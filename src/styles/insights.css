@@ -24,6 +24,7 @@
 .district-stats tbody th a:hover { text-decoration: underline; }
 .district-stats td small { display: block; font-size: .82em; color: var(--muted); }
 .annual-stats tbody th { color: var(--ink); }
+.annual-stats td small span { white-space: nowrap; }
 .insight-block details { margin-top: 14px; color: var(--muted); }
 .insight-block summary { cursor: pointer; font-weight: 700; }
 .insight-block details p { padding-top: 5px; }

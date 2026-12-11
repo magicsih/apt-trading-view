@@ -51,7 +51,7 @@ const yearToDate = annual.yearToDate;
         <thead><tr><th scope="col">연도</th><th scope="col">계약 건수</th><th scope="col">59㎡대 중위가</th><th scope="col">84㎡대 중위가</th></tr></thead>
         <tbody>{annual.completed.map((row) => <tr>
           <th scope="row">{row.year}년</th>
-          <td>{count(row.count)}건{row.change !== null && <small>전년 대비 {pct(row.change)}</small>}</td>
+          <td>{count(row.count)}건{row.change !== null && <small>전년 대비 <span>{pct(row.change)}</span></small>}</td>
           <td>{won(row.median59)}</td><td>{won(row.median84)}</td>
         </tr>)}</tbody>
       </table> : <p>1월부터 12월까지 매달 거래가 확인된 연도가 없습니다.</p>}
