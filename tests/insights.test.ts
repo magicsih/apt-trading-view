@@ -36,6 +36,15 @@ test('예산 검색은 유효한 계약을 단지별 최신 건으로 보여준�
   assert.equal(budgetMatches(items, periods.recent, 84, 100000, '11740').length, 0);
 });
 
+test('예산 검색은 계약가가 높은 단지부터 표시해 예산을 올리면 새로 포함된 단지가 위로 온다', () => {
+  const cheaper = { ...t, price: 85000, date: '2026-10-20' };
+  const closer = { ...t, apartmentId: '11710-b', price: 95000, date: '2026-10-10' };
+  const above = { ...t, apartmentId: '11710-c', price: 110000 };
+  const items = [cheaper, closer, above];
+  assert.deepEqual(budgetMatches(items, periods.recent, 84, 100000), [closer, cheaper]);
+  assert.deepEqual(budgetMatches(items, periods.recent, 84, 120000), [above, closer, cheaper]);
+});
+
 test('관측일 비교는 공통 계약월에 대해서만 유효 건수의 순증감을 집계한다', () => {
   const before = fixtureSnapshot('2026-11-30T13:40:00.000Z');
   const after = fixtureSnapshot('2026-12-07T13:40:00.000Z');

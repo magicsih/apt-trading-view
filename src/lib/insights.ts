@@ -76,7 +76,7 @@ export function budgetMatches(trades: readonly BudgetTrade[], months: readonly s
   for (const trade of sorted) {
     if (!matches.has(trade.apartmentId)) matches.set(trade.apartmentId, trade);
   }
-  return [...matches.values()];
+  return [...matches.values()].sort((a, b) => b.price - a.price);
 }
 
 export function observationChanges(before: Snapshot, after: Snapshot) {
