@@ -7,7 +7,8 @@ on:
         type: boolean
         default: false
   schedule:
-    - cron: '17 18 * * *'
+    # 서울시 갱신 예상 구간이 끝난 뒤인 한국시간 오후 10시 30분에 실행한다.
+    - cron: '30 13 * * *'
 
 permissions: {}
 
