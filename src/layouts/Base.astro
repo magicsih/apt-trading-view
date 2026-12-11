@@ -1,0 +1,45 @@
+---
+import '../styles/site.css';
+import { snapshot, isPublic } from '../lib/catalog.ts';
+import { SOURCE_LINK } from '../lib/market.ts';
+interface Props { title: string; description: string; noindex?: boolean }
+const { title, description, noindex = false } = Astro.props;
+const brand = '서울 아파트 차트';
+const pageTitle = title === brand ? title : `${title} | ${brand}`;
+const canonical = new URL(Astro.url.pathname, Astro.site);
+const updated = new Intl.DateTimeFormat('ko-KR', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Seoul' }).format(new Date(snapshot.collectedAt));
+---
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{pageTitle}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={pageTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    {(!isPublic || noindex) && <meta name="robots" content="noindex, nofollow" />}
+    {process.env.APT_NAVER_VERIFICATION && <meta name="naver-site-verification" content={process.env.APT_NAVER_VERIFICATION} />}
+    {process.env.APT_GOOGLE_VERIFICATION && <meta name="google-site-verification" content={process.env.APT_GOOGLE_VERIFICATION} />}
+  </head>
+  <body>
+    <a class="skip" href="#main">본문으로 바로가기</a>
+    <header class="site-header">
+      <div class="wrap header-inner">
+        <a class="brand" href="/"><span class="mark" aria-hidden="true"><i></i><i></i><i></i></span>{brand}</a>
+        <nav aria-label="주 메뉴"><a href="/#search">단지 검색</a><a href="/#districts">지역별 보기</a></nav>
+      </div>
+    </header>
+    {snapshot.kind === 'fixture' && <div class="demo">예시 데이터 · 실제 매매 신고 자료와 다릅니다.</div>}
+    <main id="main"><slot /></main>
+    <footer class="site-footer">
+      <div class="wrap footer-inner">
+        <div><strong>{brand}</strong><p>서울 아파트 매매 신고 자료를 계약일 기준으로 집계합니다.</p></div>
+        <div><a href={SOURCE_LINK}>서울시 부동산 실거래가 정보</a><p>데이터 수집 <time datetime={snapshot.collectedAt}>{updated} (KST)</time></p></div>
+      </div>
+    </footer>
+  </body>
+</html>

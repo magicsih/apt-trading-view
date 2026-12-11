@@ -1,0 +1,66 @@
+---
+---
+<div id="search" class="search">
+  <label for="apt-search">단지명 또는 법정동</label>
+  <div class="search-input"><span aria-hidden="true" class="magnifier"></span><input id="apt-search" type="search" placeholder="아파트 이름이나 동 이름을 입력하세요" autocomplete="off" aria-controls="search-results" /></div>
+  <p id="search-status" class="search-status" role="status"></p>
+  <ul id="search-results" class="search-results" hidden></ul>
+  <noscript><p>아래 지역별 목록에서 단지를 찾을 수 있습니다.</p></noscript>
+</div>
+<script>
+  type Result = { id: string; name: string; district: string; neighborhood: string; lot: string };
+  const node = document.querySelector<HTMLInputElement>('#apt-search');
+  const results = document.querySelector<HTMLUListElement>('#search-results');
+  const status = document.querySelector<HTMLElement>('#search-status');
+  const normalize = (s: string) => s.normalize('NFC').toLocaleLowerCase('ko');
+  let index: Promise<(Result & { terms: string })[]> | undefined;
+  function loadIndex() {
+    index ??= fetch('/search-index.json').then((response) => {
+      if (!response.ok) throw new Error('검색 목록 오류');
+      return response.json() as Promise<Result[]>;
+    }).then((entries) => entries.map((entry) => ({ ...entry,
+      terms: normalize(`${entry.district} ${entry.neighborhood} ${entry.name} ${entry.lot}`).replace(/\s+/g, ''),
+    }))).catch((error) => { index = undefined; throw error; });
+    return index;
+  }
+  if (node && results && status) {
+    let request = 0;
+    async function update() {
+      const input = normalize(node!.value).trim();
+      const current = ++request;
+      results!.replaceChildren();
+      results!.hidden = true;
+      status!.textContent = '';
+      if (!input) return;
+      status!.textContent = '단지를 찾는 중입니다.';
+      try {
+        const words = input.split(/\s+/);
+        const matches = (await loadIndex()).filter((entry) => words.every((word) => entry.terms.includes(word)));
+        if (current !== request) return;
+        status!.textContent = matches.length ? `${matches.length.toLocaleString('ko-KR')}개 단지${matches.length > 12 ? ' 중 처음 12개' : ''}` : '일치하는 단지가 없습니다.';
+        for (const entry of matches.slice(0, 12)) {
+          const li = document.createElement('li');
+          const link = document.createElement('a');
+          link.href = `/apt/${encodeURIComponent(entry.id)}/`;
+          const name = document.createElement('strong');
+          name.textContent = entry.name;
+          const location = document.createElement('span');
+          location.textContent = `${entry.district} ${entry.neighborhood} ${entry.lot}`;
+          link.append(name, location);
+          li.append(link);
+          results!.append(li);
+        }
+        results!.hidden = !matches.length;
+      } catch {
+        if (current === request) status!.textContent = '검색 목록을 불러오지 못했습니다. 지역별 목록을 이용해 주세요.';
+      }
+    }
+    node.addEventListener('input', update);
+    node.addEventListener('keydown', (event) => {
+      if (event.key === 'ArrowDown' && !results.hidden) {
+        event.preventDefault();
+        results.querySelector('a')?.focus();
+      }
+    });
+  }
+</script>

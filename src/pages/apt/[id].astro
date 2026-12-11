@@ -1,0 +1,80 @@
+---
+import Base from '../../layouts/Base.astro';
+import { catalog } from '../../lib/catalog.ts';
+import { DISTRICTS, formatPrice, monthsEnding, TRADE_TYPES, type Apartment } from '../../lib/market.ts';
+
+export function getStaticPaths() {
+  return catalog.apartments.map((apartment) => ({ params: { id: apartment.id }, props: { apartment } }));
+}
+
+const { apartment } = Astro.props as { apartment: Apartment };
+const { name, district, neighborhood, lot, defaultArea, areas } = apartment;
+const districtName = DISTRICTS[district];
+const current = areas.find(({ area }) => area === defaultArea)!;
+const firstMonth = monthsEnding(catalog.month, 36)[0];
+const transactions = current.trades.filter(({ date }) => date.slice(0, 7) >= firstMonth);
+const latest = current.trades[0];
+const data = JSON.stringify({ areas, endMonth: catalog.month, defaultArea }).replaceAll('<', '\\u003c');
+const description = `${districtName} ${neighborhood} ${name} 아파트 매매 실거래가. 전용 ${defaultArea}㎡ 최근 계약은 ${latest.date} ${formatPrice(latest.price)}원입니다. 월별 가격 차트와 계약 내역을 확인하세요.`;
+---
+<Base title={`${name} 실거래가 · ${districtName} ${neighborhood}`} description={description}>
+  <div class="wrap apartment" data-apartment>
+    <nav class="breadcrumbs" aria-label="현재 위치"><a href="/">서울</a><span aria-hidden="true">/</span><a href={`/seoul/${district}/`}>{districtName}</a><span aria-hidden="true">/</span><span>{neighborhood}</span></nav>
+    <div class="apartment-heading">
+      <div><h1>{name}</h1><p>{districtName} {neighborhood} {lot}</p></div>
+      <button class="button" type="button" data-share hidden>링크 복사</button>
+    </div>
+    <p class="share-feedback" data-share-status role="status" hidden></p>
+    <input data-share-url class="share-url" type="url" aria-label="공유할 주소" readonly hidden />
+
+    <dl class="metrics">
+      <div><dt>선택 면적 최근 거래가</dt><dd data-latest>{formatPrice(latest.price)}원</dd><small data-latest-date>{latest.date} 계약</small></div>
+      <div><dt>전용면적</dt><dd data-area-metric>{defaultArea}㎡</dd><small>{areas.length}개 전용면적</small></div>
+      <div><dt data-period-label>최근 3년 거래</dt><dd data-period-count>{transactions.length.toLocaleString('ko-KR')}건</dd><small>해제된 계약 제외</small></div>
+    </dl>
+
+    <section class="chart-card" aria-labelledby="price-heading">
+      <header class="chart-header">
+        <div><h2 id="price-heading">월별 실거래가</h2><p>계약일 기준 · 금액 단위 억원</p></div>
+        <div class="chart-controls">
+          <label for="apt-area">전용면적</label>
+          <select id="apt-area" data-area disabled>{areas.map(({ area }) => <option value={area} selected={area === defaultArea}>{area}㎡</option>)}</select>
+          <fieldset class="periods" data-periods disabled>
+            <legend class="sr-only">조회 기간</legend>
+            <button type="button" data-range="1y" aria-pressed="false">1년</button>
+            <button type="button" data-range="3y" aria-pressed="true">3년</button>
+            <button type="button" data-range="5y" aria-pressed="false">5년</button>
+          </fieldset>
+        </div>
+      </header>
+      <ul class="chart-legend" aria-label="차트 범례"><li class="median">중위가격</li><li class="bounds">최저·최고 거래가</li><li class="volume">거래 건수</li></ul>
+      <p class="chart-readout" data-chart-readout hidden></p>
+      <div class="chart" data-chart hidden aria-label="월별 가격과 거래 건수 차트"></div>
+      <p class="chart-empty" data-chart-empty hidden></p>
+      <noscript><p class="muted">차트를 보려면 JavaScript를 켜 주세요. 거래 내역은 아래에서 볼 수 있습니다.</p></noscript>
+      <p class="chart-note">주택 매매는 계약 후 30일 안에 신고하므로 최근 계약일의 거래 건수는 달라질 수 있습니다.</p>
+    </section>
+
+    <section class="trade-card" aria-labelledby="trades-heading">
+      <header class="table-heading">
+        <div><h2 id="trades-heading">매매 계약 내역</h2><p data-table-summary aria-live="polite">전용 {defaultArea}㎡ · 최근 3년 · {transactions.length.toLocaleString('ko-KR')}건</p></div>
+        <label class="month-select" data-month-label hidden>계약월 <select data-month aria-label="계약월"><option value="">전체 월</option></select></label>
+      </header>
+      <table>
+        <caption class="sr-only">선택한 전용면적의 개별 거래</caption>
+        <thead><tr><th scope="col">계약일</th><th scope="col">거래금액</th><th scope="col">층</th><th scope="col">거래유형</th></tr></thead>
+        <tbody data-trades>
+          {transactions.slice(0, 20).map((trade) => <tr><td>{trade.date}</td><td>{formatPrice(trade.price)}원</td><td>{trade.floor ?? '–'}</td><td>{TRADE_TYPES[trade.type]}</td></tr>)}
+          {!transactions.length && <tr><td colspan="4" class="no-trades">선택한 기간에 거래 내역이 없습니다.</td></tr>}
+        </tbody>
+      </table>
+      {transactions.length > 20 && <noscript><p class="chart-note">최근 거래 20건을 표시했습니다.</p></noscript>}
+      <button class="button more" type="button" data-more hidden>계약 내역 더 보기</button>
+    </section>
+    <p class="data-note">단지명과 지번이 같은 신고건을 서울시 제공 면적 값으로 집계했습니다. <a href="https://www.tradingview.com/">TradingView Lightweight Charts™</a></p>
+    <script is:inline type="application/json" data-apartment-data set:html={data}></script>
+  </div>
+</Base>
+<script>
+  import '../../scripts/apartment.ts';
+</script>
