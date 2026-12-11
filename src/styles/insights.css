@@ -23,6 +23,7 @@
 .district-stats tbody th { font-size: inherit; color: var(--blue); text-align: left; }
 .district-stats tbody th a:hover { text-decoration: underline; }
 .district-stats td small { display: block; font-size: .82em; color: var(--muted); }
+.annual-stats tbody th { color: var(--ink); }
 .insight-block details { margin-top: 14px; color: var(--muted); }
 .insight-block summary { cursor: pointer; font-weight: 700; }
 .insight-block details p { padding-top: 5px; }
@@ -47,4 +48,7 @@
   .district-stats th:nth-child(2) { width: 20%; }
   .district-stats th:nth-child(3) { width: 30%; }
   .district-stats :is(th,td) { padding-inline: 4px; }
+  .annual-stats th:nth-child(2) { width: 26%; }
+  .annual-stats th:nth-child(3) { width: 27%; }
+  .annual-stats :is(th,td) { word-break: keep-all; overflow-wrap: normal; }
 }

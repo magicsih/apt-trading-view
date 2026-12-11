@@ -47,7 +47,7 @@ const yearToDate = annual.yearToDate;
 
     <section class="insight-block" id="annual" aria-labelledby="annual-heading">
       <h2 id="annual-heading">연도별 서울 아파트 거래</h2>
-      {annual.completed.length ? <table class="district-stats" aria-labelledby="annual-heading">
+      {annual.completed.length ? <table class="district-stats annual-stats" aria-labelledby="annual-heading">
         <thead><tr><th scope="col">연도</th><th scope="col">계약 건수</th><th scope="col">59㎡대 중위가</th><th scope="col">84㎡대 중위가</th></tr></thead>
         <tbody>{annual.completed.map((row) => <tr>
           <th scope="row">{row.year}년</th>
