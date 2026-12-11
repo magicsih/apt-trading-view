@@ -8,6 +8,9 @@
     { "id": "apartment-chart", "core": true, "paths": ["src/pages/apt/**", "src/scripts/apartment.ts", "src/styles/site.css"] },
     { "id": "search-indexing", "core": true, "paths": ["src/layouts/Base.astro", "src/lib/site-path.ts", "src/pages/robots.txt.ts", "src/pages/sitemap.xml.ts", "scripts/build.ts", ".github/workflows/github-pages.yml"] },
     { "id": "market-insights", "core": true, "paths": ["src/lib/insights.ts", "src/lib/insight-data.ts", "src/pages/insights/**", "src/styles/insights.css"] },
-    { "id": "snapshot-history", "core": true, "paths": ["src/lib/archive.ts", "src/lib/r2-archive.ts", "scripts/market-archive.ts", ".github/workflows/refresh-market.yml", ".github/workflows/publish-web.yml"] }
+    { "id": "snapshot-history", "core": true, "paths": ["src/lib/archive.ts", "src/lib/r2-archive.ts", "scripts/market-archive.ts", ".github/workflows/refresh-market.yml", ".github/workflows/publish-web.yml"] },
+    { "id": "market-rankings", "core": true, "paths": ["src/lib/rankings.ts", "src/components/DistrictRankChart.astro", "src/pages/index.astro"] },
+    { "id": "apartment-comments", "core": true, "paths": ["src/components/ApartmentComments.astro", "src/pages/apt/**"] },
+    { "id": "web-analytics", "core": true, "paths": ["src/layouts/Base.astro"] }
   ]
 }

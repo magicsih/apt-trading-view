@@ -40,6 +40,23 @@ def verify_insights(context, base, live):
     page.get_by_role("navigation", name="주 메뉴").get_by_role("link", name="거래 통계").click()
     expect(page.get_by_role("heading", name="서울 아파트 거래 흐름")).to_be_visible()
     expect(page.locator(".volume-bars li")).to_have_count(12)
+    ranking = page.get_by_role("region", name="자치구 거래 순위")
+    expect(ranking.locator(".ranking-chart")).to_have_count(4)
+    activity = ranking.locator(".ranking-chart").first
+    expect(activity.get_by_role("link").first).to_be_visible()
+    expect(activity.locator(".ranking-place").first).to_have_text("1위")
+    expect(activity.locator(".ranking-track")).to_have_count(10)
+    activity.get_by_text("나머지 15개 구 순위").click()
+    expect(activity.get_by_role("link")).to_have_count(25)
+    ranking.get_by_text("계약 건수 변화율 순위", exact=True).click()
+    expect(ranking.locator(".ranking-chart").nth(1).get_by_role("link").first).to_be_visible()
+    ranking.get_by_text("84㎡대 가격 변화율 순위", exact=True).click()
+    expect(ranking.locator(".ranking-chart").nth(2)).to_have_attribute("open", "")
+    price_rank = ranking.locator(".ranking-chart").nth(2)
+    if price_rank.get_by_role("link").count():
+        expect(price_rank.locator(".ranking-place").first).to_have_text("1위")
+    else:
+        expect(price_rank).to_contain_text("비교할 수 있는 구가 아직 없습니다.")
     annual = page.get_by_role("region", name="연도별 서울 아파트 거래")
     expect(annual.get_by_role("heading")).to_be_visible()
     expect(annual).to_contain_text("올해 누계도 신고 기간이 지난 월까지 집계합니다.")
@@ -72,16 +89,32 @@ def verify_insights(context, base, live):
     page.close()
 
 
-def verify(browser, base, viewport, live, screenshots, site_url):
+def verify(browser, base, viewport, live, screenshots, site_url, comments):
     touch = viewport["width"] < 640
     context = browser.new_context(viewport=viewport, locale="ko-KR", has_touch=touch, is_mobile=touch)
     context.set_default_timeout(8000)
+    context.route("https://www.googletagmanager.com/**", lambda route: route.fulfill(content_type="application/javascript", body=""))
+    comment_requests = []
+    def mock_comments(route):
+        url = urlsplit(route.request.url)
+        if url.path == "/jread":
+            comment_requests.append(parse_qs(url.query))
+            route.fulfill(content_type="application/javascript", body="document.querySelector('#HCB_comment_box').textContent = '댓글 양식 준비';")
+        else:
+            route.fulfill(content_type="text/css", body="")
+    context.route("https://www.htmlcommentbox.com/**", mock_comments)
     page = context.new_page()
     errors = []
     page.on("pageerror", lambda error: errors.append(str(error)))
     page.goto(base)
     expect(page.get_by_role("heading", level=1)).to_contain_text("서울 아파트")
     expect(page.locator("#districts li")).to_have_count(25)
+    home_market = page.get_by_role("region", name="서울 아파트 시장 한눈에 보기")
+    expect(home_market.locator(".home-activity li")).to_have_count(12)
+    expect(home_market.get_by_role("link", name="자치구 순위 보기")).to_have_attribute("href", urlsplit(base).path + "/insights/#district-ranking")
+    expect(page.locator('script[src="https://www.googletagmanager.com/gtm.js?id=GTM-NRT3QJ8Z"]')).to_have_count(1 if live else 0)
+    if live:
+        assert page.evaluate("window.dataLayer.some(entry => entry.event === 'gtm.js')")
     expect(page.locator(".demo")).to_have_count(0 if live else 1)
     assert page.evaluate("document.documentElement.scrollWidth === innerWidth"), "홈에 가로 넘침"
     if screenshots:
@@ -103,6 +136,17 @@ def verify(browser, base, viewport, live, screenshots, site_url):
     expect(trade_table).to_be_visible()
     canonical = page.locator('link[rel="canonical"]').get_attribute("href")
     assert canonical == urlsplit(site_url)._replace(path=urlsplit(page.url).path).geturl()
+    comment_box = page.get_by_role("region", name="단지 댓글")
+    expect(comment_box).to_have_count(1 if comments else 0)
+    assert not comment_requests
+    if comments:
+        comment_box.get_by_role("button", name="댓글 보기").click()
+        expect(comment_box.get_by_text("댓글 양식 준비")).to_be_visible()
+        assert len(comment_requests) == 1
+        thread = comment_requests[0]["page"][0]
+        apartment_path = urlsplit(page.url).path.split("/apt/")[-1]
+        assert thread == f"https://apt.seorilabs.com/apt/{apartment_path}", thread
+        assert int(comment_requests[0]["opts"][0]) & (512 | 4096) == 0
     details = json.loads(page.locator("[data-apartment-data]").text_content())
     default_area = details["defaultArea"]
     expect(page.get_by_label("전용면적", exact=True)).to_have_value(default_area)
@@ -181,6 +225,7 @@ def main():
     parser.add_argument("--dir", type=Path, default=Path("dist"))
     parser.add_argument("--screenshots", type=Path)
     parser.add_argument("--site-url", default="https://apt.seorilabs.com")
+    parser.add_argument("--comments", action="store_true")
     args = parser.parse_args()
     if args.screenshots:
         args.screenshots.mkdir(parents=True, exist_ok=True)
@@ -204,7 +249,7 @@ def serve(directory, site_path, site_url, args):
         try:
             for kind, width, height in [("chromium", 1440, 950), ("webkit", 390, 844)]:
                 with getattr(playwright, kind).launch() as browser:
-                    verify(browser, base, {"width": width, "height": height}, args.live, args.screenshots, site_url)
+                    verify(browser, base, {"width": width, "height": height}, args.live, args.screenshots, site_url, args.comments)
         finally:
             server.shutdown()
 

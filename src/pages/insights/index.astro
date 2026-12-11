@@ -1,8 +1,9 @@
 ---
 import { sitePath } from '../../lib/site-path.ts';
 import Base from '../../layouts/Base.astro';
+import DistrictRankChart from '../../components/DistrictRankChart.astro';
 import '../../styles/insights.css';
-import { annual, comparisons, observations, periods, volumes } from '../../lib/insight-data.ts';
+import { annual, comparisons, districtActivity, districtActivityChange, districtPriceRanks, observations, periods, volumes } from '../../lib/insight-data.ts';
 import { percentChange } from '../../lib/insights.ts';
 import { DISTRICTS } from '../../lib/market.ts';
 
@@ -20,6 +21,10 @@ function interval(months: string[]) {
 }
 const max = Math.max(1, ...volumes.monthly.map(({ count }) => count));
 const yearToDate = annual.yearToDate;
+const activityRows = districtActivity.map((row) => ({
+  ...row, detail: row.movement === null ? '직전 거래 없음' : row.movement === 0 ? '직전과 같음'
+    : `${Math.abs(row.movement)}계단 ${row.movement > 0 ? '상승' : '하락'}`,
+}));
 ---
 <Base title="서울 아파트 실거래 통계" description="서울 아파트 매매 거래량과 25개 구의 59㎡대·84㎡대 가격 분포를 비교하고, 같은 단지의 가격 흐름과 예산별 거래 단지를 확인하세요.">
   <div class="wrap insights">
@@ -44,6 +49,17 @@ const yearToDate = annual.yearToDate;
         </li>)}
       </ul>
       <p class="insight-explanation">{comparison} 계약 신고에는 시차가 있어 최근 월의 잠정 건수는 추가로 달라질 수 있습니다.</p>
+    </section>
+
+    <section class="insight-block" id="district-ranking" aria-labelledby="district-ranking-heading">
+      <h2 id="district-ranking-heading">자치구 거래 순위</h2>
+      <p>{interval(periods.recent)} 기준. 직전 비교 기간은 {interval(periods.prior)}입니다.</p>
+      <DistrictRankChart title="계약 건수 순위" description="같은 기간 계약이 많은 구부터 표시합니다. 순위 이동은 직전 3개월 기준이며, 직전 계약이 0건이면 이동을 표시하지 않습니다." rows={activityRows} open />
+      <DistrictRankChart title="계약 건수 변화율 순위" description="직전 3개월 대비 계약 건수의 증감률입니다. 직전 거래 건수가 0건이면 순위에서 뺍니다." rows={districtActivityChange} percent />
+      {districtPriceRanks.map(({ band, rows }) => <DistrictRankChart title={`${band}㎡대 가격 변화율 순위`}
+        description="두 기간에 같은 단지·전용면적의 거래가 각각 3건 이상인 경우를 비교합니다. 비교 단지가 10개 미만인 구는 순위에서 뺍니다."
+        rows={rows.map((row) => ({ ...row, detail: `${count(row.matched)}개 단지` }))} percent />)}
+      <p class="ranking-note">표시 수치가 같으면 공동 순위입니다. 가격이나 거래량 순위는 집계 기간을 바꾸면 달라질 수 있습니다.</p>
     </section>
 
     <section class="insight-block" id="annual" aria-labelledby="annual-heading">

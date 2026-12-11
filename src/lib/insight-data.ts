@@ -1,7 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { snapshot } from './catalog.ts';
 import { seoulDay, districtCodes, monthsEnding } from './market.ts';
-import { AREA_BANDS, annualMarket, compareArea, isInBand, maturePeriods, type BudgetTrade, type observationChanges } from './insights.ts';
+import { AREA_BANDS, annualMarket, compareArea, isInBand, maturePeriods, percentChange, type BudgetTrade, type observationChanges } from './insights.ts';
+import { rankDistrictActivity, rankDistricts } from './rankings.ts';
 
 type Observations = { currentDay: string; previousDay: string | null; changes: ReturnType<typeof observationChanges> };
 function loadObservations(): Observations {
@@ -38,6 +39,28 @@ export const comparisons = AREA_BANDS.map((band) => ({
   band, seoul: compareArea(trades, periods, band),
   district: districtCodes.map((code) => ({ code, ...compareArea(districtTrades.get(code) ?? [], periods, band) })),
 }));
+
+const activity = districtCodes.map((code) => {
+  let recent = 0;
+  let prior = 0;
+  for (const { date } of districtTrades.get(code) ?? []) {
+    const month = date.slice(0, 7);
+    if (periods.recent.includes(month)) recent++;
+    if (periods.prior.includes(month)) prior++;
+  }
+  return { code, recent, prior };
+});
+export const districtActivity = rankDistrictActivity(activity);
+export const districtActivityChange = rankDistricts(activity.map(({ code, recent, prior }) => ({
+  code, value: percentChange(recent, prior),
+})), 1);
+export const districtPriceRanks = comparisons.map(({ band, district }) => {
+  const samples = new Map(district.map(({ code, matched }) => [code, matched]));
+  return {
+    band, rows: rankDistricts(district.map(({ code, change }) => ({ code, value: change })), 1)
+      .map((row) => ({ ...row, matched: samples.get(row.code)! })),
+  };
+});
 
 export const budgetTrades: BudgetTrade[] = trades
   .filter((trade) => periods.recent.includes(trade.date.slice(0, 7)) && AREA_BANDS.some((band) => isInBand(trade, band)))

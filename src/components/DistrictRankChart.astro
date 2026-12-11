@@ -1,0 +1,43 @@
+---
+import { DISTRICTS, type District } from '../lib/market.ts';
+import { sitePath } from '../lib/site-path.ts';
+
+interface Props {
+  title: string;
+  description: string;
+  rows: { code: District; value: number; rank: number; detail?: string }[];
+  percent?: boolean;
+  open?: boolean;
+}
+const { title, description, rows, percent = false, open = false } = Astro.props;
+const max = Math.max(percent ? 0.1 : 1, ...rows.map(({ value }) => Math.abs(value)));
+const label = (value: number) => percent ? `${value > 0 ? '+' : ''}${value.toFixed(1)}%` : `${value.toLocaleString('ko-KR')}건`;
+const topTen = rows.slice(0, 10);
+const remaining = rows.slice(10);
+---
+<details class="ranking-chart" open={open}>
+  <summary>{title}</summary>
+  <p>{description}</p>
+  {rows.length ? <ol class="ranking-rows" aria-label={title}>
+    {topTen.map(({ code, value, rank, detail }) => {
+      const width = Math.abs(value) / max * (percent ? 50 : 100);
+      const left = percent ? 50 - (value < 0 ? width : 0) : 0;
+      return <li>
+        <span class="ranking-place">{rank}위</span>
+        <a href={sitePath(`/seoul/${code}/`)}>{DISTRICTS[code]}</a>
+        <span class:list={['ranking-track', { signed: percent }]} aria-hidden="true"><span class:list={{ negative: value < 0 }} style={`width:${width}%;left:${left}%`}></span></span>
+        <span class="ranking-value"><strong>{label(value)}</strong>{detail && <small>{detail}</small>}</span>
+      </li>;
+    })}
+  </ol> : <p>비교할 수 있는 구가 아직 없습니다.</p>}
+  {remaining.length > 0 && <details class="ranking-rest">
+    <summary>나머지 {remaining.length}개 구 순위</summary>
+    <ol class="ranking-rows">
+      {remaining.map(({ code, value, rank, detail }) => <li>
+        <span class="ranking-place">{rank}위</span>
+        <a href={sitePath(`/seoul/${code}/`)}>{DISTRICTS[code]}</a>
+        <span class="ranking-value"><strong>{label(value)}</strong>{detail && <small>{detail}</small>}</span>
+      </li>)}
+    </ol>
+  </details>}
+</details>

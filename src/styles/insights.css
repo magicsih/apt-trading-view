@@ -40,6 +40,27 @@
 .budget-results a:hover strong { color: var(--blue); text-decoration: underline; }
 .budget-results small { color: var(--muted); display: block; }
 .budget-results a > span:last-child { text-align: right; min-width: 5rem; }
+.home-market { margin: 22px 0 30px; }
+.home-market dd a { color: var(--blue); }
+.home-activity h3 { font-size: .93rem; }
+.home-activity ul { display: grid; grid-template-columns: repeat(12, 1fr); gap: 5px; height: 54px; margin-block: 6px; }
+.home-activity li { display: flex; align-items: end; list-style: none; background: var(--bg); border-radius: 4px 4px 0 0; }
+.home-activity li > span[aria-hidden] { display: block; width: 100%; border-radius: 4px 4px 0 0; background: var(--blue); }
+.home-activity li.provisional > span[aria-hidden] { background: #789abd; }
+.home-activity-range { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 4px 10px; color: var(--muted); font-size: .8rem; }
+.ranking-chart { border: 1px solid var(--line); border-radius: 9px; padding: 9px 12px; }
+.ranking-chart > p { font-size: .86rem; }
+.ranking-rows { padding: 0; margin: 6px 0 3px; }
+.ranking-rows li { list-style: none; display: grid; grid-template-columns: 2.55rem minmax(4rem, 7rem) minmax(0, 1fr) minmax(4.4rem, auto); gap: 8px; align-items: center; padding: 5px 0; border-bottom: 1px solid var(--line); }
+.ranking-place, .ranking-value { font-variant-numeric: tabular-nums; }
+.ranking-rows a { color: var(--blue); font-weight: 650; }
+.ranking-value { grid-column: 4; text-align: right; white-space: nowrap; }
+.ranking-value small { display: block; font-size: .74rem; color: var(--muted); }
+.ranking-track { position: relative; height: 9px; background: var(--bg); border-radius: 5px; overflow: hidden; }
+.ranking-track.signed { background: linear-gradient(to right, var(--bg) 49.75%, var(--line) 49.75%, var(--line) 50.25%, var(--bg) 50.25%); }
+.ranking-track > span { position: absolute; height: 100%; background: var(--blue); border-radius: 5px; }
+.ranking-track .negative { background: #a76041; }
+.ranking-note { font-size: .86rem; margin-block: 10px 0; }
 @media (max-width: 580px) {
   .insight-heading { align-items: start; flex-direction: column; }
   .insight-metrics { grid-template-columns: 1fr; }
@@ -52,4 +73,5 @@
   .annual-stats th:nth-child(2) { width: 26%; }
   .annual-stats th:nth-child(3) { width: 27%; }
   .annual-stats :is(th,td) { word-break: keep-all; overflow-wrap: normal; }
+  .ranking-rows li { grid-template-columns: 2rem 4.35rem minmax(0, 1fr) auto; gap: 5px; font-size: .8rem; }
 }

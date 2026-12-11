@@ -3,7 +3,10 @@ import { sitePath } from '../lib/site-path.ts';
 import Base from '../layouts/Base.astro';
 import Search from '../components/Search.astro';
 import { catalog } from '../lib/catalog.ts';
+import { comparisons, districtActivity, periods, volumes } from '../lib/insight-data.ts';
+import { percentChange } from '../lib/insights.ts';
 import { DISTRICTS, districtCodes, formatPrice } from '../lib/market.ts';
+import '../styles/insights.css';
 const recent = [...catalog.apartments].sort((a, b) => b.latest.localeCompare(a.latest)).slice(0, 4).map((apt) => {
   const record = apt.areas.flatMap(({ area, trades }) => trades.slice(0, 1).map((trade) => ({ ...trade, area })))
     .sort((a, b) => b.date.localeCompare(a.date) || b.price - a.price)[0];
@@ -11,6 +14,13 @@ const recent = [...catalog.apartments].sort((a, b) => b.latest.localeCompare(a.l
 });
 const counts = new Map(districtCodes.map((district) => [district, 0]));
 for (const apt of catalog.apartments) counts.set(apt.district, counts.get(apt.district)! + 1);
+const count = (value: number) => value.toLocaleString('ko-KR');
+const percent = (value: number) => `${value > 0 ? '+' : ''}${value.toFixed(1)}%`;
+const change = percentChange(volumes.recent, volumes.prior);
+const price84 = comparisons.find(({ band }) => band === 84)!.seoul;
+const leaders = districtActivity.filter(({ rank, value }) => rank === 1 && value > 0);
+const leader = leaders[0];
+const peak = Math.max(1, ...volumes.monthly.map(({ count }) => count));
 ---
 <Base title="서울 아파트 차트" description="서울 25개 구 아파트 매매 실거래가를 단지와 전용면적별로 조회하세요. 최근 5년 가격 흐름과 실제 계약 내역을 볼 수 있습니다.">
   <div class="wrap home">
@@ -30,6 +40,31 @@ for (const apt of catalog.apartments) counts.set(apt.district, counts.get(apt.di
         </ul>
         <p class="muted">계약일 기준으로 표시됩니다.</p>
       </section>
+    </section>
+    <section class="insight-block home-market" aria-labelledby="home-market-heading">
+      <div class="insight-top">
+        <div><h2 id="home-market-heading">서울 아파트 시장 한눈에 보기</h2><p>{periods.recent[0]}~{periods.recent[2]} 계약 기준</p></div>
+        <a class="button" href={sitePath('/insights/#district-ranking')}>자치구 순위 보기</a>
+      </div>
+      <dl class="insight-metrics">
+        <div><dt>서울 매매 계약</dt><dd>{count(volumes.recent)}건</dd>
+          {change !== null && <small>직전 3개월 대비 {percent(change)}</small>}</div>
+        <div><dt>84㎡대 같은 단지 가격 변화</dt><dd>{price84.change === null ? '표본 부족' : percent(price84.change)}</dd>
+          <small>같은 전용면적 비교 · {count(price84.matched)}개 단지</small></div>
+        {leader && <div><dt>거래량 {leaders.length > 1 && '공동 '}1위</dt>
+          <dd>{leaders.length > 1 ? `${leaders.length}개 구` : <a href={sitePath(`/seoul/${leader.code}/`)}>{DISTRICTS[leader.code]}</a>}</dd>
+          <small>{count(leader.value)}건{leaders.length > 1 && '씩'}</small></div>}
+      </dl>
+      <div class="home-activity">
+        <h3 id="home-activity-heading">최근 12개월 거래량</h3>
+        <ul aria-labelledby="home-activity-heading">
+          {volumes.monthly.map(({ month, count: value, provisional }) => <li class:list={{ provisional }} title={`${month} · ${count(value)}건${provisional ? ' (잠정)' : ''}`}>
+            <span class="sr-only">{month} {count(value)}건{provisional ? ' 잠정' : ''}</span>
+            <span aria-hidden="true" style={`height:${value / peak * 100}%`}></span>
+          </li>)}
+        </ul>
+        <div class="home-activity-range"><span>{volumes.monthly[0].month}</span><span>{volumes.monthly.at(-1)?.month} · 옅은 막대는 잠정</span></div>
+      </div>
     </section>
     <section id="districts" class="districts">
       <div class="section-heading"><h2>지역별 단지 찾기</h2><p>서울 25개 구 · {catalog.apartments.length.toLocaleString('ko-KR')}개 단지</p></div>

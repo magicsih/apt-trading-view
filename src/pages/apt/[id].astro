@@ -1,6 +1,7 @@
 ---
 import { sitePath } from '../../lib/site-path.ts';
 import Base from '../../layouts/Base.astro';
+import ApartmentComments from '../../components/ApartmentComments.astro';
 import { catalog } from '../../lib/catalog.ts';
 import { DISTRICTS, formatPrice, monthsEnding, TRADE_TYPES, type Apartment } from '../../lib/market.ts';
 
@@ -72,6 +73,7 @@ const description = `${districtName} ${neighborhood} ${name} 아파트 매매 �
       {transactions.length > 20 && <noscript><p class="chart-note">최근 거래 20건을 표시했습니다.</p></noscript>}
       <button class="button more" type="button" data-more hidden>계약 내역 더 보기</button>
     </section>
+    <ApartmentComments apartmentId={apartment.id} />
     <p class="data-note">단지명과 지번이 같은 신고건을 서울시 제공 면적 값으로 집계했습니다. <a href="https://www.tradingview.com/">TradingView Lightweight Charts™</a></p>
     <script is:inline type="application/json" data-apartment-data set:html={data}></script>
   </div>
