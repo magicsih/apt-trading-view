@@ -1,4 +1,5 @@
 ---
+import { sitePath } from '../../lib/site-path.ts';
 import Base from '../../layouts/Base.astro';
 import { catalog } from '../../lib/catalog.ts';
 import { districtCodes, DISTRICTS, type Apartment, type District } from '../../lib/market.ts';
@@ -12,13 +13,13 @@ const groups = Object.entries(Object.groupBy(apartments, (apt) => apt.neighborho
 ---
 <Base title={`${districtName} 아파트 실거래가`} description={`서울 ${districtName} 아파트 ${apartments.length}개 단지의 매매 실거래가와 전용면적별 가격 차트를 조회하세요.`} noindex={!apartments.length}>
   <div class="wrap directory">
-    <nav aria-label="현재 위치" class="breadcrumbs"><a href="/">서울</a><span aria-hidden="true">/</span><span>{districtName}</span></nav>
+    <nav aria-label="현재 위치" class="breadcrumbs"><a href={sitePath('/')}>서울</a><span aria-hidden="true">/</span><span>{districtName}</span></nav>
     <h1>{districtName} 아파트 실거래가</h1>
     <p class="intro">최근 5년간 매매 실거래가가 확인된 {apartments.length.toLocaleString('ko-KR')}개 단지</p>
     {!apartments.length && <p>공개할 수 있는 매매 거래 내역이 없습니다.</p>}
     {groups.map(([neighborhood, items]) => <section class="neighborhood">
       <h2>{neighborhood}</h2>
-      <ul class="directory-list">{items?.map((apt) => <li><a href={`/apt/${apt.id}/`}>
+      <ul class="directory-list">{items?.map((apt) => <li><a href={sitePath(`/apt/${apt.id}/`)}>
         <strong>{apt.name}</strong><span>{apt.neighborhood} {apt.lot}</span><time datetime={apt.latest}>{apt.latest}</time>
       </a></li>)}</ul>
     </section>)}

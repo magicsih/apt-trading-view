@@ -1,14 +1,12 @@
 name: 공개 웹 배포
 on:
   workflow_dispatch:
+  workflow_call:
     inputs:
-      bootstrap:
-        description: 첫 운영 스냅숏 수집
+      data_only:
+        description: 현재 공개된 코드로 데이터만 반영
         type: boolean
         default: false
-  schedule:
-    # 서울시 갱신 예상 구간이 끝난 뒤인 한국시간 오후 10시 30분에 실행한다.
-    - cron: '30 13 * * *'
 
 permissions: {}
 
@@ -31,28 +29,28 @@ jobs:
       - name: 검증할 후보 선택
         id: source
         env:
-          GH_EVENT: ${{ github.event_name }}
+          APT_DATA_ONLY: ${{ inputs.data_only }}
           APT_PUBLISHED_SHA: ${{ vars.APT_PUBLISHED_SHA }}
         run: |
           source_sha="$GITHUB_SHA"
-          if [[ "$GH_EVENT" == schedule ]]; then source_sha="$APT_PUBLISHED_SHA"; fi
+          if [[ "$APT_DATA_ONLY" == true ]]; then source_sha="$APT_PUBLISHED_SHA"; fi
           if [[ ! "$source_sha" =~ ^[0-9a-f]{40}$ ]]; then
             echo 'APT_PUBLISHED_SHA에 실제 공개된 코드의 SHA가 필요합니다.' >&2
             exit 1
           fi
           echo "sha=$source_sha" >> "$GITHUB_OUTPUT"
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7.0.1
         with:
           ref: ${{ steps.source.outputs.sha }}
           fetch-depth: 0
           persist-credentials: false
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7.0.1
         with:
           repository: seorilabs/.github
           ref: main
           path: .governance
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7.2.0
         with:
           node-version: 24
       - run: npm ci --prefix .governance
@@ -74,30 +72,28 @@ jobs:
       APT_PAGES_PROJECT: ${{ vars.APT_PAGES_PROJECT }}
       APT_R2_BUCKET: ${{ vars.APT_R2_BUCKET }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7.0.1
         with:
           ref: ${{ needs.gate.outputs.source }}
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          path: .ops
+          persist-credentials: false
+      - uses: actions/setup-node@v7.2.0
         with:
           node-version: 24
           cache: npm
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7.1.0
         with:
           python-version: '3.12'
       - run: npm ci
-      - name: 이전 자료 받기
-        if: inputs.bootstrap != true
+      - name: 검증한 자료 받기
+        id: data
         env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_R2_API_TOKEN }}
-        run: |
-          : "${CLOUDFLARE_API_TOKEN:?R2 권한 필요}" "${APT_R2_BUCKET:?R2 버킷 필요}"
-          mkdir -p .data
-          npm exec --yes --package=wrangler@4.173.1 -- wrangler r2 object get "$APT_R2_BUCKET/market.json.gz" --file .data/market.json.gz --remote
-      - name: 서울시 실거래가 수집
-        env:
-          APT_TRADE_PRICE_API_KEY: ${{ secrets.APT_TRADE_PRICE_API_KEY }}
-        run: npm run data:refresh
+          CLOUDFLARE_R2_API_TOKEN: ${{ secrets.CLOUDFLARE_R2_API_TOKEN }}
+        run: node .ops/scripts/market-archive.ts download
       - name: 공개용 빌드
         env:
           APT_LIVE: '1'
@@ -113,9 +109,9 @@ jobs:
         run: |
           : "${CLOUDFLARE_API_TOKEN:?Pages 권한 필요}" "${CLOUDFLARE_ACCOUNT_ID:?계정 필요}" "${APT_PAGES_PROJECT:?Pages 프로젝트 필요}"
           npm exec --yes --package=wrangler@4.173.1 -- wrangler pages deploy dist --project-name "$APT_PAGES_PROJECT" --branch main --commit-hash "$(git rev-parse HEAD)"
-      - name: 검증한 자료 보관
+      - name: 공개한 자료 기록
         env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_R2_API_TOKEN }}
-        run: |
-          : "${CLOUDFLARE_API_TOKEN:?R2 권한 필요}" "${APT_R2_BUCKET:?R2 버킷 필요}"
-          npm exec --yes --package=wrangler@4.173.1 -- wrangler r2 object put "$APT_R2_BUCKET/market.json.gz" --file .data/market.json.gz --remote
+          CLOUDFLARE_R2_API_TOKEN: ${{ secrets.CLOUDFLARE_R2_API_TOKEN }}
+          SNAPSHOT_DIGEST: ${{ steps.data.outputs.digest }}
+          APT_SOURCE_SHA: ${{ needs.gate.outputs.source }}
+        run: node .ops/scripts/market-archive.ts published "$SNAPSHOT_DIGEST" "$APT_SOURCE_SHA"

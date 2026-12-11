@@ -1,4 +1,5 @@
 ---
+import { sitePath } from '../lib/site-path.ts';
 import Base from '../layouts/Base.astro';
 import Search from '../components/Search.astro';
 import { catalog } from '../lib/catalog.ts';
@@ -22,7 +23,7 @@ for (const apt of catalog.apartments) counts.set(apt.district, counts.get(apt.di
       <section class="recent" aria-labelledby="recent-heading">
         <h2 id="recent-heading">최근 계약</h2>
         <ul class="recent-list">
-          {recent.map(({ apt, record }) => <li><a href={`/apt/${apt.id}/#area=${encodeURIComponent(record.area)}&range=3y`}>
+          {recent.map(({ apt, record }) => <li><a href={sitePath(`/apt/${apt.id}/#area=${encodeURIComponent(record.area)}&range=3y`)}>
             <div><strong>{apt.name}</strong><span>{DISTRICTS[apt.district]} {apt.neighborhood} · {record.area}㎡</span></div>
             <div><b>{formatPrice(record.price)}원</b><time datetime={record.date}>{record.date}</time></div>
           </a></li>)}
@@ -33,7 +34,7 @@ for (const apt of catalog.apartments) counts.set(apt.district, counts.get(apt.di
     <section id="districts" class="districts">
       <div class="section-heading"><h2>지역별 단지 찾기</h2><p>서울 25개 구 · {catalog.apartments.length.toLocaleString('ko-KR')}개 단지</p></div>
       <ul class="district-grid">
-        {districtCodes.map((district) => <li><a href={`/seoul/${district}/`}><strong>{DISTRICTS[district]}</strong><span>{counts.get(district)?.toLocaleString('ko-KR')}개 단지</span><span class="arrow" aria-hidden="true">→</span></a></li>)}
+        {districtCodes.map((district) => <li><a href={sitePath(`/seoul/${district}/`)}><strong>{DISTRICTS[district]}</strong><span>{counts.get(district)?.toLocaleString('ko-KR')}개 단지</span><span class="arrow" aria-hidden="true">→</span></a></li>)}
       </ul>
     </section>
   </div>

@@ -1,4 +1,5 @@
 ---
+import { sitePath } from '../../lib/site-path.ts';
 import Base from '../../layouts/Base.astro';
 import { catalog } from '../../lib/catalog.ts';
 import { DISTRICTS, formatPrice, monthsEnding, TRADE_TYPES, type Apartment } from '../../lib/market.ts';
@@ -19,7 +20,7 @@ const description = `${districtName} ${neighborhood} ${name} 아파트 매매 �
 ---
 <Base title={`${name} 실거래가 · ${districtName} ${neighborhood}`} description={description}>
   <div class="wrap apartment" data-apartment>
-    <nav class="breadcrumbs" aria-label="현재 위치"><a href="/">서울</a><span aria-hidden="true">/</span><a href={`/seoul/${district}/`}>{districtName}</a><span aria-hidden="true">/</span><span>{neighborhood}</span></nav>
+    <nav class="breadcrumbs" aria-label="현재 위치"><a href={sitePath('/')}>서울</a><span aria-hidden="true">/</span><a href={sitePath(`/seoul/${district}/`)}>{districtName}</a><span aria-hidden="true">/</span><span>{neighborhood}</span></nav>
     <div class="apartment-heading">
       <div><h1>{name}</h1><p>{districtName} {neighborhood} {lot}</p></div>
       <button class="button" type="button" data-share hidden>링크 복사</button>

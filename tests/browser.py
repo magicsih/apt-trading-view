@@ -3,6 +3,7 @@ import json
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from threading import Thread
 from urllib.parse import parse_qs, urlsplit
 from xml.etree import ElementTree
@@ -31,7 +32,47 @@ def expect_chart_panes(page, stage):
         raise AssertionError(f"{stage} 가격·거래 건수 패널 확인 실패: {page.evaluate(CHART_RECTS)}") from error
 
 
-def verify(browser, base, viewport, live, screenshots):
+def verify_insights(context, base, live):
+    page = context.new_page()
+    errors = []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    page.goto(base)
+    page.get_by_role("navigation", name="주 메뉴").get_by_role("link", name="거래 통계").click()
+    expect(page.get_by_role("heading", name="서울 아파트 거래 흐름")).to_be_visible()
+    expect(page.locator(".volume-bars li")).to_have_count(12)
+    annual = page.get_by_role("region", name="연도별 서울 아파트 거래")
+    expect(annual.get_by_role("heading")).to_be_visible()
+    expect(annual).to_contain_text("올해 누계도 신고 기간이 지난 월까지 집계합니다.")
+    expect(page.locator("#band-84 tbody tr")).to_have_count(25)
+    expect(page.get_by_role("heading", name="일주일 사이 달라진 거래 건수")).to_be_visible()
+    page.get_by_role("button", name="59㎡대").click()
+    expect(page.locator("#band-84")).to_be_hidden()
+    expect(page.locator("#band-59 tbody tr")).to_have_count(25)
+    expect(page.get_by_role("button", name="59㎡대")).to_have_attribute("aria-pressed", "true")
+    assert page.evaluate("document.documentElement.scrollWidth === innerWidth")
+
+    page.get_by_role("link", name="예산으로 단지 찾기").click()
+    expect(page.get_by_role("heading", name="내 예산으로 거래된 단지")).to_be_visible()
+    if live:
+        assert page.locator("[data-budget-results] li").count() > 0
+    page.get_by_label("예산 상한 (억원)").fill("0.01")
+    page.get_by_role("button", name="조건 적용").click()
+    expect(page.get_by_role("status")).to_contain_text("0개 단지")
+    page.get_by_label("예산 상한 (억원)").fill("100")
+    page.get_by_label("전용면적", exact=True).select_option("59")
+    page.get_by_label("자치구", exact=True).select_option("11710")
+    page.get_by_role("button", name="조건 적용").click()
+    expect(page.get_by_role("status")).to_contain_text("송파구 · 59㎡대 · 100억원 이하")
+    item = page.locator("[data-budget-results] a").first
+    expect(item).to_be_visible()
+    expect(item).to_contain_text("송파구")
+    item.click()
+    expect(page.locator("[data-apartment]")).to_be_visible()
+    assert not errors, errors
+    page.close()
+
+
+def verify(browser, base, viewport, live, screenshots, site_url):
     touch = viewport["width"] < 640
     context = browser.new_context(viewport=viewport, locale="ko-KR", has_touch=touch, is_mobile=touch)
     context.set_default_timeout(8000)
@@ -61,7 +102,7 @@ def verify(browser, base, viewport, live, screenshots):
     trade_table = page.get_by_role("table", name="선택한 전용면적의 개별 거래")
     expect(trade_table).to_be_visible()
     canonical = page.locator('link[rel="canonical"]').get_attribute("href")
-    assert canonical == f"https://apt.seorilabs.com{urlsplit(page.url).path}"
+    assert canonical == urlsplit(site_url)._replace(path=urlsplit(page.url).path).geturl()
     details = json.loads(page.locator("[data-apartment-data]").text_content())
     default_area = details["defaultArea"]
     expect(page.get_by_label("전용면적", exact=True)).to_have_value(default_area)
@@ -124,11 +165,14 @@ def verify(browser, base, viewport, live, screenshots):
     robots = page.request.get(f"{base}/robots.txt").text()
     sitemap = ElementTree.fromstring(page.request.get(f"{base}/sitemap.xml").text())
     assert len(sitemap) > 26 if live else len(sitemap) == 0
-    assert ("Sitemap: https://apt.seorilabs.com/sitemap.xml" if live else "Disallow: /") in robots
+    assert (f"Sitemap: {site_url}/sitemap.xml" if live else "Disallow: /") in robots
+    if live:
+        assert f"{site_url}/insights/" in ElementTree.tostring(sitemap, encoding="unicode")
+    verify_insights(context, base, live)
     assert not errors, errors
     nojs.context.close()
     context.close()
-    print(f"{browser.browser_type.name} {viewport['width']}px 검색·차트·계약 내역·공유·색인 검사 통과", flush=True)
+    print(f"{browser.browser_type.name} {viewport['width']}px 검색·차트·통계·예산·공유·색인 검사 통과", flush=True)
 
 
 def main():
@@ -136,17 +180,31 @@ def main():
     parser.add_argument("--live", action="store_true")
     parser.add_argument("--dir", type=Path, default=Path("dist"))
     parser.add_argument("--screenshots", type=Path)
+    parser.add_argument("--site-url", default="https://apt.seorilabs.com")
     args = parser.parse_args()
     if args.screenshots:
         args.screenshots.mkdir(parents=True, exist_ok=True)
-    handler = partial(StaticFiles, directory=args.dir)
+    site_url = args.site_url.rstrip("/")
+    site_path = urlsplit(site_url).path
+    with TemporaryDirectory() as temp:
+        directory = args.dir
+        if site_path:
+            directory = Path(temp)
+            mount = directory / site_path.lstrip("/")
+            mount.parent.mkdir(parents=True, exist_ok=True)
+            mount.symlink_to(args.dir.resolve(), target_is_directory=True)
+        serve(directory, site_path, site_url, args)
+
+
+def serve(directory, site_path, site_url, args):
+    handler = partial(StaticFiles, directory=directory)
     with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server, sync_playwright() as playwright:
         Thread(target=server.serve_forever, daemon=True).start()
-        base = f"http://127.0.0.1:{server.server_port}"
+        base = f"http://127.0.0.1:{server.server_port}{site_path}"
         try:
             for kind, width, height in [("chromium", 1440, 950), ("webkit", 390, 844)]:
                 with getattr(playwright, kind).launch() as browser:
-                    verify(browser, base, {"width": width, "height": height}, args.live, args.screenshots)
+                    verify(browser, base, {"width": width, "height": height}, args.live, args.screenshots, site_url)
         finally:
             server.shutdown()
 
