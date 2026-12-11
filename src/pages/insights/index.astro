@@ -22,7 +22,7 @@ function interval(months: string[]) {
 const max = Math.max(1, ...volumes.monthly.map(({ count }) => count));
 const yearToDate = annual.yearToDate;
 const activityRows = districtActivity.map((row) => ({
-  ...row, detail: row.movement === null ? '직전 순위 없음' : row.movement === 0 ? '직전과 같음'
+  ...row, detail: row.movement === null ? '직전 거래 없음' : row.movement === 0 ? '직전과 같음'
     : `${Math.abs(row.movement)}계단 ${row.movement > 0 ? '상승' : '하락'}`,
 }));
 ---
@@ -54,7 +54,7 @@ const activityRows = districtActivity.map((row) => ({
     <section class="insight-block" id="district-ranking" aria-labelledby="district-ranking-heading">
       <h2 id="district-ranking-heading">자치구 거래 순위</h2>
       <p>{interval(periods.recent)} 기준. 직전 비교 기간은 {interval(periods.prior)}입니다.</p>
-      <DistrictRankChart title="계약 건수 순위" description="같은 기간 계약이 많은 구부터 표시합니다. 순위 이동은 직전 3개월 기준입니다." rows={activityRows} open />
+      <DistrictRankChart title="계약 건수 순위" description="같은 기간 계약이 많은 구부터 표시합니다. 순위 이동은 직전 3개월 기준이며, 직전 계약이 0건이면 이동을 표시하지 않습니다." rows={activityRows} open />
       <DistrictRankChart title="계약 건수 변화율 순위" description="직전 3개월 대비 계약 건수의 증감률입니다. 직전 거래 건수가 0건이면 순위에서 뺍니다." rows={districtActivityChange} percent />
       {districtPriceRanks.map(({ band, rows }) => <DistrictRankChart title={`${band}㎡대 가격 변화율 순위`}
         description="두 기간에 같은 단지·전용면적의 거래가 각각 3건 이상인 경우를 비교합니다. 비교 단지가 10개 미만인 구는 순위에서 뺍니다."

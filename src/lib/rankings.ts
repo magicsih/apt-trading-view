@@ -16,11 +16,12 @@ export function rankDistricts(scores: readonly Score[], decimals = 0) {
 
 export function rankDistrictActivity(activity: readonly Activity[]) {
   const previousRanks = new Map(rankDistricts(activity.map(({ code, prior }) => ({
-    code, value: prior > 0 ? prior : null,
+    code, value: prior,
   }))).map(({ code, rank }) => [code, rank]));
-  return rankDistricts(activity.map(({ code, recent }) => ({ code, value: recent > 0 ? recent : null })))
+  const observedPrior = new Set(activity.filter(({ prior }) => prior > 0).map(({ code }) => code));
+  return rankDistricts(activity.map(({ code, recent }) => ({ code, value: recent })))
     .map((score) => {
       const previous = previousRanks.get(score.code);
-      return { ...score, movement: previous === undefined ? null : previous - score.rank };
+      return { ...score, movement: previous === undefined || !observedPrior.has(score.code) ? null : previous - score.rank };
     });
 }

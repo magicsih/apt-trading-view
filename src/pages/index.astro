@@ -18,7 +18,8 @@ const count = (value: number) => value.toLocaleString('ko-KR');
 const percent = (value: number) => `${value > 0 ? '+' : ''}${value.toFixed(1)}%`;
 const change = percentChange(volumes.recent, volumes.prior);
 const price84 = comparisons.find(({ band }) => band === 84)!.seoul;
-const leader = districtActivity[0];
+const leaders = districtActivity.filter(({ rank, value }) => rank === 1 && value > 0);
+const leader = leaders[0];
 const peak = Math.max(1, ...volumes.monthly.map(({ count }) => count));
 ---
 <Base title="서울 아파트 차트" description="서울 25개 구 아파트 매매 실거래가를 단지와 전용면적별로 조회하세요. 최근 5년 가격 흐름과 실제 계약 내역을 볼 수 있습니다.">
@@ -50,8 +51,9 @@ const peak = Math.max(1, ...volumes.monthly.map(({ count }) => count));
           {change !== null && <small>직전 3개월 대비 {percent(change)}</small>}</div>
         <div><dt>84㎡대 같은 단지 가격 변화</dt><dd>{price84.change === null ? '표본 부족' : percent(price84.change)}</dd>
           <small>같은 전용면적 비교 · {count(price84.matched)}개 단지</small></div>
-        {leader && <div><dt>거래량 {districtActivity[1]?.rank === 1 && '공동 '}1위</dt>
-          <dd><a href={sitePath(`/seoul/${leader.code}/`)}>{DISTRICTS[leader.code]}</a></dd><small>{count(leader.value)}건</small></div>}
+        {leader && <div><dt>거래량 {leaders.length > 1 && '공동 '}1위</dt>
+          <dd>{leaders.length > 1 ? `${leaders.length}개 구` : <a href={sitePath(`/seoul/${leader.code}/`)}>{DISTRICTS[leader.code]}</a>}</dd>
+          <small>{count(leader.value)}건{leaders.length > 1 && '씩'}</small></div>}
       </dl>
       <div class="home-activity">
         <h3 id="home-activity-heading">최근 12개월 거래량</h3>

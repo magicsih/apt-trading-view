@@ -52,8 +52,11 @@ def verify_insights(context, base, live):
     expect(ranking.locator(".ranking-chart").nth(1).get_by_role("link").first).to_be_visible()
     ranking.get_by_text("84㎡대 가격 변화율 순위", exact=True).click()
     expect(ranking.locator(".ranking-chart").nth(2)).to_have_attribute("open", "")
-    if live:
-        expect(ranking.locator(".ranking-chart").nth(2).get_by_role("link").first).to_be_visible()
+    price_rank = ranking.locator(".ranking-chart").nth(2)
+    if price_rank.get_by_role("link").count():
+        expect(price_rank.locator(".ranking-place").first).to_have_text("1위")
+    else:
+        expect(price_rank).to_contain_text("비교할 수 있는 구가 아직 없습니다.")
     annual = page.get_by_role("region", name="연도별 서울 아파트 거래")
     expect(annual.get_by_role("heading")).to_be_visible()
     expect(annual).to_contain_text("올해 누계도 신고 기간이 지난 월까지 집계합니다.")

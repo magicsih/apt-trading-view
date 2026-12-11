@@ -19,6 +19,6 @@ test('거래량 순위는 직전 기간 순위와의 이동 및 비교 자료가
     { code: '11650', recent: 700, prior: 0 }, { code: '11110', recent: 0, prior: 100 },
   ]);
   assert.deepEqual(activity.map(({ code, rank, movement }) => [code, rank, movement]), [
-    ['11680', 1, 1], ['11650', 2, null], ['11710', 3, -2],
+    ['11680', 1, 1], ['11650', 2, null], ['11710', 3, -2], ['11110', 4, -1],
   ]);
 });
