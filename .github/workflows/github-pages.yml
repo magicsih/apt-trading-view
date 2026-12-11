@@ -1,0 +1,86 @@
+name: GitHub Pages 공개 배포
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: github-pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: read
+      pages: read
+    env:
+      ASTRO_TELEMETRY_DISABLED: '1'
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v7.0.1
+        with:
+          repository: seorilabs/.github
+          ref: main
+          path: .governance
+          persist-credentials: false
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+      - name: 공개 근거 검증
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          npm ci --prefix .governance
+          node .governance/scripts/release/verify-development-evidence.mjs \
+            --repo "$GITHUB_REPOSITORY" --tag development-evidence --sha "$GITHUB_SHA" --target web --phase before-deploy
+      - uses: actions/configure-pages@v6.0.0
+        id: pages
+      - name: 승인한 배포 자료 받기
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          release_id=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases" --jq '.[] | select(.draft and .tag_name == "development-evidence").id')
+          asset_id=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases/$release_id/assets" --jq ".[] | select(.name == \"market.$GITHUB_SHA.json.gz\").id")
+          test -n "$asset_id"
+          mkdir -p .data
+          gh api -H 'Accept: application/octet-stream' "repos/$GITHUB_REPOSITORY/releases/assets/$asset_id" > .data/market.json.gz
+      - name: 공개용 빌드
+        env:
+          APT_LIVE: '1'
+          APT_SITE_URL: ${{ steps.pages.outputs.base_url }}
+          APT_GOOGLE_VERIFICATION: ${{ vars.APT_GOOGLE_VERIFICATION }}
+          APT_NAVER_VERIFICATION: ${{ vars.APT_NAVER_VERIFICATION }}
+        run: |
+          npm ci
+          npm run build
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: '3.12'
+      - run: pip install playwright==1.63.0
+      - run: python -m playwright install --with-deps chromium webkit
+      - name: 공개용 브라우저 검증
+        env:
+          APT_SITE_URL: ${{ steps.pages.outputs.base_url }}
+        run: python tests/browser.py --live --site-url "$APT_SITE_URL"
+      - uses: actions/upload-pages-artifact@v5.0.0
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/deploy-pages@v5.0.1
+        id: deployment

@@ -1,0 +1,41 @@
+---
+import { sitePath } from '../lib/site-path.ts';
+import Base from '../layouts/Base.astro';
+import Search from '../components/Search.astro';
+import { catalog } from '../lib/catalog.ts';
+import { DISTRICTS, districtCodes, formatPrice } from '../lib/market.ts';
+const recent = [...catalog.apartments].sort((a, b) => b.latest.localeCompare(a.latest)).slice(0, 4).map((apt) => {
+  const record = apt.areas.flatMap(({ area, trades }) => trades.slice(0, 1).map((trade) => ({ ...trade, area })))
+    .sort((a, b) => b.date.localeCompare(a.date) || b.price - a.price)[0];
+  return { apt, record };
+});
+const counts = new Map(districtCodes.map((district) => [district, 0]));
+for (const apt of catalog.apartments) counts.set(apt.district, counts.get(apt.district)! + 1);
+---
+<Base title="서울 아파트 차트" description="서울 25개 구 아파트 매매 실거래가를 단지와 전용면적별로 조회하세요. 최근 5년 가격 흐름과 실제 계약 내역을 볼 수 있습니다.">
+  <div class="wrap home">
+    <section class="hero">
+      <div class="hero-search">
+        <h1>서울 아파트<br />실거래가 차트</h1>
+        <p>관심 단지의 매매 가격 흐름과 실제 계약 내역을 전용면적별로 확인하세요.</p>
+        <Search />
+      </div>
+      <section class="recent" aria-labelledby="recent-heading">
+        <h2 id="recent-heading">최근 계약</h2>
+        <ul class="recent-list">
+          {recent.map(({ apt, record }) => <li><a href={sitePath(`/apt/${apt.id}/#area=${encodeURIComponent(record.area)}&range=3y`)}>
+            <div><strong>{apt.name}</strong><span>{DISTRICTS[apt.district]} {apt.neighborhood} · {record.area}㎡</span></div>
+            <div><b>{formatPrice(record.price)}원</b><time datetime={record.date}>{record.date}</time></div>
+          </a></li>)}
+        </ul>
+        <p class="muted">계약일 기준으로 표시됩니다.</p>
+      </section>
+    </section>
+    <section id="districts" class="districts">
+      <div class="section-heading"><h2>지역별 단지 찾기</h2><p>서울 25개 구 · {catalog.apartments.length.toLocaleString('ko-KR')}개 단지</p></div>
+      <ul class="district-grid">
+        {districtCodes.map((district) => <li><a href={sitePath(`/seoul/${district}/`)}><strong>{DISTRICTS[district]}</strong><span>{counts.get(district)?.toLocaleString('ko-KR')}개 단지</span><span class="arrow" aria-hidden="true">→</span></a></li>)}
+      </ul>
+    </section>
+  </div>
+</Base>

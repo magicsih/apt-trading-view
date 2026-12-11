@@ -1,0 +1,213 @@
+import argparse
+import json
+from functools import partial
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from threading import Thread
+from urllib.parse import parse_qs, urlsplit
+from xml.etree import ElementTree
+
+from playwright.sync_api import TimeoutError as BrowserTimeout, expect, sync_playwright
+
+
+class StaticFiles(SimpleHTTPRequestHandler):
+    def log_message(self, *args):
+        pass
+
+
+CHART_RECTS = """() => [...document.querySelectorAll('[data-chart] canvas')].map(canvas => {
+    const { top, width, height } = canvas.getBoundingClientRect();
+    return { top: Math.round(top), width, height };
+})"""
+
+
+def expect_chart_panes(page, stage):
+    # WebKit may finish the canvas resize one or more frames after making the chart visible.
+    try:
+        page.wait_for_function(f"""() => new Set(({CHART_RECTS})()
+            .filter(rect => rect.width > 100 && rect.height > 55)
+            .map(rect => rect.top)).size === 2""", timeout=5000)
+    except BrowserTimeout as error:
+        raise AssertionError(f"{stage} 가격·거래 건수 패널 확인 실패: {page.evaluate(CHART_RECTS)}") from error
+
+
+def verify_insights(context, base, live):
+    page = context.new_page()
+    errors = []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    page.goto(base)
+    page.get_by_role("navigation", name="주 메뉴").get_by_role("link", name="거래 통계").click()
+    expect(page.get_by_role("heading", name="서울 아파트 거래 흐름")).to_be_visible()
+    expect(page.locator(".volume-bars li")).to_have_count(12)
+    annual = page.get_by_role("region", name="연도별 서울 아파트 거래")
+    expect(annual.get_by_role("heading")).to_be_visible()
+    expect(annual).to_contain_text("올해 누계도 신고 기간이 지난 월까지 집계합니다.")
+    expect(page.locator("#band-84 tbody tr")).to_have_count(25)
+    expect(page.get_by_role("heading", name="일주일 사이 달라진 거래 건수")).to_be_visible()
+    page.get_by_role("button", name="59㎡대").click()
+    expect(page.locator("#band-84")).to_be_hidden()
+    expect(page.locator("#band-59 tbody tr")).to_have_count(25)
+    expect(page.get_by_role("button", name="59㎡대")).to_have_attribute("aria-pressed", "true")
+    assert page.evaluate("document.documentElement.scrollWidth === innerWidth")
+
+    page.get_by_role("link", name="예산으로 단지 찾기").click()
+    expect(page.get_by_role("heading", name="내 예산으로 거래된 단지")).to_be_visible()
+    if live:
+        assert page.locator("[data-budget-results] li").count() > 0
+    page.get_by_label("예산 상한 (억원)").fill("0.01")
+    page.get_by_role("button", name="조건 적용").click()
+    expect(page.get_by_role("status")).to_contain_text("0개 단지")
+    page.get_by_label("예산 상한 (억원)").fill("100")
+    page.get_by_label("전용면적", exact=True).select_option("59")
+    page.get_by_label("자치구", exact=True).select_option("11710")
+    page.get_by_role("button", name="조건 적용").click()
+    expect(page.get_by_role("status")).to_contain_text("송파구 · 59㎡대 · 100억원 이하")
+    item = page.locator("[data-budget-results] a").first
+    expect(item).to_be_visible()
+    expect(item).to_contain_text("송파구")
+    item.click()
+    expect(page.locator("[data-apartment]")).to_be_visible()
+    assert not errors, errors
+    page.close()
+
+
+def verify(browser, base, viewport, live, screenshots, site_url):
+    touch = viewport["width"] < 640
+    context = browser.new_context(viewport=viewport, locale="ko-KR", has_touch=touch, is_mobile=touch)
+    context.set_default_timeout(8000)
+    page = context.new_page()
+    errors = []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    page.goto(base)
+    expect(page.get_by_role("heading", level=1)).to_contain_text("서울 아파트")
+    expect(page.locator("#districts li")).to_have_count(25)
+    expect(page.locator(".demo")).to_have_count(0 if live else 1)
+    assert page.evaluate("document.documentElement.scrollWidth === innerWidth"), "홈에 가로 넘침"
+    if screenshots:
+        page.screenshot(path=screenshots / f"home-{viewport['width']}.png", full_page=True)
+
+    search = page.get_by_role("searchbox", name="단지명 또는 법정동")
+    search.fill("완전히없는단지")
+    expect(page.get_by_role("status")).to_have_text("일치하는 단지가 없습니다.")
+    search.fill("헬리오시티" if live else "예시 송파구")
+    result = page.locator("#search-results a").first
+    expect(result).to_contain_text("송파구")
+    search.press("ArrowDown")
+    expect(result).to_be_focused()
+    result.press("Enter")
+    expect(page.locator("[data-chart] canvas").first).to_be_visible()
+    expect_chart_panes(page, "초기 렌더링")
+    assert page.evaluate("document.documentElement.scrollWidth === innerWidth"), "단지 페이지에 가로 넘침"
+    trade_table = page.get_by_role("table", name="선택한 전용면적의 개별 거래")
+    expect(trade_table).to_be_visible()
+    canonical = page.locator('link[rel="canonical"]').get_attribute("href")
+    assert canonical == urlsplit(site_url)._replace(path=urlsplit(page.url).path).geturl()
+    details = json.loads(page.locator("[data-apartment-data]").text_content())
+    default_area = details["defaultArea"]
+    expect(page.get_by_label("전용면적", exact=True)).to_have_value(default_area)
+    if screenshots:
+        page.screenshot(path=screenshots / f"apartment-{viewport['width']}.png", full_page=True)
+
+    page.get_by_role("button", name="5년").click()
+    expect_chart_panes(page, "기간 전환")
+    alternative = next(item for item in details["areas"] if item["area"] != default_area)
+    page.get_by_label("전용면적", exact=True).select_option(alternative["area"])
+    expect_chart_panes(page, "면적 전환")
+    expect(page.locator("[data-area-metric]")).to_have_text(f"{alternative['area']}㎡")
+    expect(page.locator("[data-period-count]")).to_have_text(f"{len(alternative['trades']):,}건")
+    chosen = alternative["trades"][0]["date"][:7]
+    page.get_by_label("계약월", exact=True).select_option(chosen)
+    dates = trade_table.locator("tbody tr td:first-child").all_text_contents()
+    expected_dates = [trade["date"] for trade in alternative["trades"] if trade["date"].startswith(chosen)]
+    assert dates == expected_dates[:20]
+    expect(page.locator("[data-chart-readout]")).to_contain_text(f"{len(expected_dates)}건")
+
+    if len(alternative["trades"]) > 20:
+        page.get_by_label("계약월", exact=True).select_option("")
+        page.get_by_role("button", name="계약 내역 더 보기").click()
+        expect(trade_table.locator("tbody tr")).to_have_count(min(40, len(alternative["trades"])))
+
+    page.get_by_label("계약월", exact=True).select_option("")
+    chart_canvas = page.locator("[data-chart] canvas").first
+    chart_canvas.scroll_into_view_if_needed()
+    box = chart_canvas.bounding_box()
+    assert box and box["width"] > 120 and box["height"] > 70
+    point = (box["x"] + box["width"] * .5, box["y"] + box["height"] * .4)
+    if touch:
+        page.touchscreen.tap(*point)
+    else:
+        page.mouse.click(*point)
+    expect(page.get_by_label("계약월", exact=True)).not_to_have_value("")
+
+    page.get_by_role("button", name="링크 복사").click()
+    expect(page.locator("[data-share-status]")).to_contain_text("복사")
+    assert parse_qs(urlsplit(page.url).fragment) == {"area": [alternative["area"]], "range": ["5y"]}
+    other = context.new_page()
+    other.goto(page.url)
+    expect(other.get_by_label("전용면적", exact=True)).to_have_value(alternative["area"])
+    expect(other.get_by_role("button", name="5년")).to_have_attribute("aria-pressed", "true")
+    other.goto(f"{page.url.split('#')[0]}#area=unknown&range=unknown")
+    expect(other.get_by_label("전용면적", exact=True)).to_have_value(default_area)
+    expect(other.get_by_role("button", name="3년")).to_have_attribute("aria-pressed", "true")
+
+    nojs = browser.new_context(java_script_enabled=False).new_page()
+    nojs.goto(page.url.split("#")[0])
+    expect(nojs.locator("tbody tr").first).to_be_visible()
+    expect(nojs.get_by_role("heading", name="매매 계약 내역")).to_be_visible()
+    if live:
+        expect(nojs.locator('meta[name="robots"]')).to_have_count(0)
+    else:
+        expect(nojs.locator('meta[name="robots"]')).to_have_attribute("content", "noindex, nofollow")
+    page.get_by_role("navigation", name="현재 위치").get_by_role("link", name="송파구").click()
+    expect(page.get_by_role("heading", name="송파구 아파트 실거래가")).to_be_visible()
+    assert page.request.get(f"{base}/apt/unknown/").status == 404
+    robots = page.request.get(f"{base}/robots.txt").text()
+    sitemap = ElementTree.fromstring(page.request.get(f"{base}/sitemap.xml").text())
+    assert len(sitemap) > 26 if live else len(sitemap) == 0
+    assert (f"Sitemap: {site_url}/sitemap.xml" if live else "Disallow: /") in robots
+    if live:
+        assert f"{site_url}/insights/" in ElementTree.tostring(sitemap, encoding="unicode")
+    verify_insights(context, base, live)
+    assert not errors, errors
+    nojs.context.close()
+    context.close()
+    print(f"{browser.browser_type.name} {viewport['width']}px 검색·차트·통계·예산·공유·색인 검사 통과", flush=True)
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--live", action="store_true")
+    parser.add_argument("--dir", type=Path, default=Path("dist"))
+    parser.add_argument("--screenshots", type=Path)
+    parser.add_argument("--site-url", default="https://apt.seorilabs.com")
+    args = parser.parse_args()
+    if args.screenshots:
+        args.screenshots.mkdir(parents=True, exist_ok=True)
+    site_url = args.site_url.rstrip("/")
+    site_path = urlsplit(site_url).path
+    with TemporaryDirectory() as temp:
+        directory = args.dir
+        if site_path:
+            directory = Path(temp)
+            mount = directory / site_path.lstrip("/")
+            mount.parent.mkdir(parents=True, exist_ok=True)
+            mount.symlink_to(args.dir.resolve(), target_is_directory=True)
+        serve(directory, site_path, site_url, args)
+
+
+def serve(directory, site_path, site_url, args):
+    handler = partial(StaticFiles, directory=directory)
+    with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server, sync_playwright() as playwright:
+        Thread(target=server.serve_forever, daemon=True).start()
+        base = f"http://127.0.0.1:{server.server_port}{site_path}"
+        try:
+            for kind, width, height in [("chromium", 1440, 950), ("webkit", 390, 844)]:
+                with getattr(playwright, kind).launch() as browser:
+                    verify(browser, base, {"width": width, "height": height}, args.live, args.screenshots, site_url)
+        finally:
+            server.shutdown()
+
+
+if __name__ == "__main__":
+    main()
