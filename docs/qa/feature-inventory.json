@@ -2,7 +2,6 @@
   "schemaVersion": 2,
   "e2e": { "workflow": ".github/workflows/web-checks.yml", "command": "python tests/browser.py" },
   "regressionPaths": ["package-lock.json", "astro.config.mjs"],
-  "platformPaths": [],
   "features": [
     { "id": "trade-ingestion", "core": true, "paths": ["src/lib/seoul.ts", "src/lib/market.ts", "scripts/refresh.ts"] },
     { "id": "district-discovery", "core": true, "paths": ["src/components/Search.astro", "src/pages/index.astro", "src/pages/seoul/**", "src/pages/search-index.json.ts"] },
