@@ -1,0 +1,39 @@
+---
+import { DISTRICTS, type Apartment } from '../lib/market.ts';
+import { sitePath } from '../lib/site-path.ts';
+
+interface Props {
+  heading: string;
+  description: string;
+  rows: { apartment: Apartment; value: number; rank: number; sample?: number }[];
+  unit: '만원' | '건' | '%';
+  open?: boolean;
+}
+const { heading, description, rows, unit, open = false } = Astro.props;
+const formatted = (value: number) => unit === '%'
+  ? `${value > 0 ? '+' : ''}${value.toFixed(1)}%`
+  : `${value.toLocaleString('ko-KR')}${unit}`;
+const max = Math.max(1, ...rows.map(({ value }) => Math.abs(value)));
+---
+<details class="ranking-chart apartment-ranking" open={open}>
+  <summary>{heading}</summary>
+  <p>{description}</p>
+  {rows.length ? <ol class="ranking-rows" aria-label={heading}>
+    {rows.map(({ apartment, value, rank, sample }) => <li>
+      <span class="ranking-place">{rank}위</span>
+      <a href={sitePath(`/apt/${apartment.id}/`)}>{apartment.name}<small>{DISTRICTS[apartment.district]} {apartment.neighborhood} {apartment.lot}</small></a>
+      <span class="ranking-track" aria-hidden="true"><span class:list={{ negative: value < 0 }} style={`width:${Math.abs(value) / max * 100}%;left:0`}></span></span>
+      <span class="ranking-value"><strong>{formatted(value)}</strong>{sample !== undefined && <small>{sample.toLocaleString('ko-KR')}{unit === '%' ? '개 면적' : '건 거래'}</small>}</span>
+    </li>)}
+  </ol> : <p>비교 조건을 충족한 단지가 없습니다.</p>}
+</details>
+<style>
+  .ranking-rows li { grid-template-columns: 2.55rem minmax(9rem, 1fr) minmax(0, 1fr) minmax(4.6rem, auto); }
+  .ranking-rows a { overflow-wrap: anywhere; word-break: keep-all; }
+  .apartment-ranking .ranking-rows a small { display: block; color: var(--muted); font-weight: 400; }
+  @media (max-width: 580px) {
+    .ranking-rows li { grid-template-columns: 2rem minmax(0, 1fr) auto; }
+    .ranking-track { display: none; }
+    .ranking-value { grid-column: 3; }
+  }
+</style>

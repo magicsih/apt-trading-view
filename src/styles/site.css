@@ -22,6 +22,7 @@ h1, h2, p, ul, dl, dd { margin: 0; }
 ul { padding: 0; list-style: none; }
 h1, h2, p { overflow-wrap: anywhere; word-break: keep-all; }
 a { color: inherit; text-decoration: none; }
+.text-link { color: var(--blue); text-decoration: underline; }
 button, select, input { font: inherit; color: inherit; }
 button, select { cursor: pointer; }
 button:disabled, select:disabled { cursor: default; }

@@ -2,7 +2,8 @@
 import { sitePath } from '../../lib/site-path.ts';
 import Base from '../../layouts/Base.astro';
 import ApartmentComments from '../../components/ApartmentComments.astro';
-import { catalog } from '../../lib/catalog.ts';
+import { catalog, neighborhoodApartments } from '../../lib/catalog.ts';
+import { pricePer33 } from '../../lib/apartment-rankings.ts';
 import { DISTRICTS, formatPrice, monthsEnding, TRADE_TYPES, type Apartment } from '../../lib/market.ts';
 
 export function getStaticPaths() {
@@ -12,18 +13,39 @@ export function getStaticPaths() {
 const { apartment } = Astro.props as { apartment: Apartment };
 const { name, district, neighborhood, lot, defaultArea, areas } = apartment;
 const districtName = DISTRICTS[district];
+const address = `서울 ${districtName} ${neighborhood} ${lot}`;
+const related = (neighborhoodApartments.get(`${district}:${neighborhood}`) ?? [])
+  .filter(({ id }) => id !== apartment.id)
+  .sort((a, b) => b.latest.localeCompare(a.latest))
+  .slice(0, 6);
 const current = areas.find(({ area }) => area === defaultArea)!;
 const firstMonth = monthsEnding(catalog.month, 36)[0];
 const transactions = current.trades.filter(({ date }) => date.slice(0, 7) >= firstMonth);
 const latest = current.trades[0];
 const data = JSON.stringify({ areas, endMonth: catalog.month, defaultArea }).replaceAll('<', '\\u003c');
-const description = `${districtName} ${neighborhood} ${name} 아파트 매매 실거래가. 전용 ${defaultArea}㎡ 최근 계약은 ${latest.date} ${formatPrice(latest.price)}원입니다. 월별 가격 차트와 계약 내역을 확인하세요.`;
+const description = `${address} ${name} 아파트 매매 실거래가. 전용 ${defaultArea}㎡ 최근 계약은 ${latest.date} ${formatPrice(latest.price)}원입니다. 면적별 최근 실거래가와 3.3㎡당 금액을 확인하세요.`;
+const districtPath = sitePath(`/seoul/${district}/`);
+const neighborhoodPath = `${districtPath}#${encodeURIComponent(neighborhood)}`;
+const crumbs = [
+  { name: '서울', path: sitePath('/') },
+  { name: districtName, path: districtPath },
+  { name: neighborhood, path: neighborhoodPath },
+  { name, path: Astro.url.pathname },
+];
+const breadcrumbs = JSON.stringify({
+  '@context': 'https://schema.org',
+  '@type': 'BreadcrumbList',
+  itemListElement: crumbs.map(({ name, path }, index) => ({
+    '@type': 'ListItem', position: index + 1, name, item: new URL(path, Astro.site).href,
+  })),
+}).replaceAll('<', '\\u003c');
 ---
-<Base title={`${name} 실거래가 · ${districtName} ${neighborhood}`} description={description}>
+<Base title={`${name} 실거래가 · ${address}`} description={description}>
+  <script is:inline type="application/ld+json" set:html={breadcrumbs}></script>
   <div class="wrap apartment" data-apartment>
-    <nav class="breadcrumbs" aria-label="현재 위치"><a href={sitePath('/')}>서울</a><span aria-hidden="true">/</span><a href={sitePath(`/seoul/${district}/`)}>{districtName}</a><span aria-hidden="true">/</span><span>{neighborhood}</span></nav>
+    <nav class="breadcrumbs" aria-label="현재 위치"><a href={sitePath('/')}>서울</a><span aria-hidden="true">/</span><a href={districtPath}>{districtName}</a><span aria-hidden="true">/</span><a href={neighborhoodPath}>{neighborhood}</a><span aria-hidden="true">/</span><span aria-current="page">{name}</span></nav>
     <div class="apartment-heading">
-      <div><h1>{name}</h1><p>{districtName} {neighborhood} {lot}</p></div>
+      <div><h1>{name} 실거래가</h1><p>{address}</p></div>
       <button class="button" type="button" data-share hidden>링크 복사</button>
     </div>
     <p class="share-feedback" data-share-status role="status" hidden></p>
@@ -73,7 +95,24 @@ const description = `${districtName} ${neighborhood} ${name} 아파트 매매 �
       {transactions.length > 20 && <noscript><p class="chart-note">최근 거래 20건을 표시했습니다.</p></noscript>}
       <button class="button more" type="button" data-more hidden>계약 내역 더 보기</button>
     </section>
+    <section class="trade-card area-trade-summary" aria-labelledby="area-trades-heading">
+      <header class="table-heading"><div><h2 id="area-trades-heading">면적별 최근 실거래가</h2><p>전용면적별 마지막 유효 계약의 거래금액과 <span class="unit-price-label">3.3㎡당 금액</span></p></div></header>
+      <table aria-labelledby="area-trades-heading">
+        <thead><tr><th scope="col">전용면적</th><th scope="col">계약일</th><th scope="col">거래금액</th><th scope="col">3.3㎡당</th></tr></thead>
+        <tbody>{areas.map(({ area, trades: [last] }) => <tr>
+          <th scope="row">{area}㎡</th>
+          <td><time datetime={last.date} aria-label={last.date}><span class="date-full">{last.date}</span><span class="date-compact">{last.date.slice(2).replaceAll('-', '.')}</span></time></td>
+          <td>{formatPrice(last.price)}원</td>
+          <td>{Math.round(pricePer33(last.price, area)).toLocaleString('ko-KR')}만원</td>
+        </tr>)}</tbody>
+      </table>
+    </section>
     <ApartmentComments apartmentId={apartment.id} />
+    {related.length > 0 && <section class="trade-card related-apartments" aria-labelledby="related-heading">
+      <h2 id="related-heading">{neighborhood} 다른 아파트</h2>
+      <ul class="directory-list">{related.map(({ id, name, lot }) => <li><a href={sitePath(`/apt/${id}/`)}><strong>{name}</strong><span>{neighborhood} {lot}</span></a></li>)}</ul>
+      <a class="text-link" href={neighborhoodPath}>{neighborhood} 전체 단지 보기</a>
+    </section>}
     <p class="data-note">단지명과 지번이 같은 신고건을 서울시 제공 면적 값으로 집계했습니다. <a href="https://www.tradingview.com/">TradingView Lightweight Charts™</a></p>
     <script is:inline type="application/json" data-apartment-data set:html={data}></script>
   </div>
@@ -81,3 +120,15 @@ const description = `${districtName} ${neighborhood} ${name} 아파트 매매 �
 <script>
   import '../../scripts/apartment.ts';
 </script>
+<style>
+  .related-apartments h2 { margin: 0 0 10px; font-size: 1.16rem; }
+  .related-apartments .directory-list { margin-bottom: 10px; }
+  .unit-price-label { white-space: nowrap; }
+  .date-compact { display: none; }
+  @media (max-width: 420px) {
+    .area-trade-summary :is(th,td) { padding-inline: 3px; font-size: .75rem; overflow-wrap: normal; word-break: keep-all; }
+    .area-trade-summary :is(th,time) { white-space: nowrap; }
+    .date-full { display: none; }
+    .date-compact { display: inline; }
+  }
+</style>
