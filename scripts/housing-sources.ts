@@ -7,7 +7,7 @@ import {
   type Notice,
   type Row,
   type Cost,
-  type Housing,
+  type FeeArchive,
 } from '../src/lib/housing.ts';
 function auth(name: string) {
   const value = process.env[name]?.trim();
@@ -181,7 +181,7 @@ const categories: Record<string, string> = {
   DisasterPreventionCost: '재해예방비',
   ConsignManageFee: '위탁관리 수수료',
 };
-export async function fees(day: string, old: Pick<Housing, 'costs' | 'attempts'>, limit = 250) {
+export async function fees(day: string, old: FeeArchive, limit = 250) {
   const key = auth('DATA_GO_KR_AptCmnuseManageCostService_AUTH');
   const buildings = (await seoul('OpenAptInfo')).filter(
     (r) => r.USE_YN === 'Y' && r.APT_CD && Number(r.RSDT_XUAR) > 0,

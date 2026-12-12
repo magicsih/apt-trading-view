@@ -72,23 +72,24 @@ export type Cost = {
   items: Record<string, number>;
   total: number;
 };
-export type Housing = {
-  leases: Lease[];
-  notices: Notice[];
+export type FeeArchive = {
   costs: Cost[];
   attempts: Record<string, string>;
-  checked: Record<string, string>;
 };
-export const emptyHousing = (): Housing => ({
-  leases: [],
-  notices: [],
-  costs: [],
-  attempts: {},
-  checked: {},
-});
 export const compactName = (name: string) =>
   name
     .normalize('NFKC')
     .replace(/[^가-힣a-zA-Z0-9]/g, '')
     .replace(/아파트$/, '')
     .toLowerCase();
+
+// 구·법정동이 일치하는 후보에서만 사용한다. 행정동 숫자와 지번 접미사만 허용한다.
+export function billMatches(c: Pick<Cost, 'neighborhood' | 'lot' | 'name'>, name: string, lot: string) {
+  const parts = c.lot.trim().split(/\s+/);
+  const number = parts.pop()?.replace(/번지$/, '');
+  if (!number || !/^\d+(-\d+)?$/.test(number) || number !== lot) return false;
+  if (parts.length && parts.at(-1)?.replace(/\d+동$/, '동') !== c.neighborhood) return false;
+  const base = compactName(name);
+  const prefix = c.neighborhood.replace(/동$/, '');
+  return [base, prefix + base, c.neighborhood + base].includes(compactName(c.name));
+}

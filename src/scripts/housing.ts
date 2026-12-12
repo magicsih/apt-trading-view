@@ -46,9 +46,10 @@ async function display(panel: HTMLElement) {
       };
     });
     const high = Math.max(1, ...points.flatMap((p) => [p.price, p.sale]));
+    const hasSales = points.some((p) => p.sale > 0);
     const ratio = points.findLast((p) => p.sale && p.price);
     summary.textContent = matches.length
-      ? `${matches.length.toLocaleString()}건 · 월별 ${monthly ? '임대료' : '전세보증금(파랑)과 매매가(청록)'} 중위값` +
+      ? `${matches.length.toLocaleString()}건 · 월별 ${monthly ? '임대료' : hasSales ? '전세보증금(파랑)과 매매가(청록)' : '전세보증금'} 중위값` +
         (ratio ? ` · ${ratio.m} 전세가율 ${((100 * ratio.price) / ratio.sale).toFixed(1)}%` : '')
       : '조건에 맞는 계약이 없습니다.';
     chart.replaceChildren();
@@ -62,11 +63,11 @@ async function display(panel: HTMLElement) {
         '건 · ' +
         (p.price ? formatPrice(p.price) + '원' : '계약 없음') +
         (p.sale ? ' · 매매 ' + formatPrice(p.sale) + '원' : '');
-      for (const value of monthly ? [p.price] : [p.price, p.sale]) {
+      for (const [series, value] of (hasSales ? [p.price, p.sale] : [p.price]).entries()) {
         const button = document.createElement('button');
         button.style.height = (value ? Math.max(2, (100 * value) / high) : 1) + '%';
         if (!value) button.style.background = 'var(--line)';
-        else if (p.sale && value === p.sale) button.style.background = '#008275';
+        else if (series === 1) button.style.background = '#008275';
         button.title = label;
         button.setAttribute('aria-label', label);
         button.onclick = button.onfocus = () => {

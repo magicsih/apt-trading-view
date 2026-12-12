@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { catalog, snapshot } from './catalog.ts';
 import { DISTRICTS, monthsEnding, seoulDay, type Apartment } from './market.ts';
-import { statusOf, compactName, type Notice, type Lease, type Cost } from './housing.ts';
+import { statusOf, compactName, billMatches, type Notice, type Lease, type Cost } from './housing.ts';
 import { median } from './insights.ts';
 const demo = snapshot.kind === 'fixture';
 const load = (name: string) => JSON.parse(gunzipSync(readFileSync('.data/' + name + '.gz')).toString());
@@ -74,13 +74,11 @@ export const active = listings
   .sort((a, b) => a.start.localeCompare(b.start));
 export const costs: Cost[] = demo ? [] : load('fees').costs;
 export const perMeter = (c: Cost) => Math.round(c.total / c.area);
-const locationKey = (district: string, dong: string, name: string) =>
-  [district, dong, compactName(name)].join('|');
-const grouped = Map.groupBy(directory, (a) => locationKey(DISTRICTS[a.district], a.neighborhood, a.name));
+const grouped = Map.groupBy(directory, (a) => DISTRICTS[a.district] + '|' + a.neighborhood);
 export const bills = new Map<string, Cost[]>();
 for (const c of costs) {
-  const options = grouped.get(locationKey(c.district, c.neighborhood, c.name)) ?? [];
-  const matches = options.filter((a) => a.lot === c.lot);
+  const options = grouped.get(c.district + '|' + c.neighborhood) ?? [];
+  const matches = options.filter((a) => billMatches(c, a.name, a.lot));
   if (matches.length !== 1) continue;
   const id = matches[0].id;
   const history = bills.get(id) ?? [];
