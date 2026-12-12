@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "level": "L3",
+  "baseline": null,
+  "changedFeatures": ["trade-ingestion", "snapshot-history", "search-indexing", "market-insights", "market-rankings"],
+  "environments": ["dev"],
+  "redesign": false,
+  "foundationRerun": false,
+  "floorOverrides": [],
+  "release": { "markets": ["web"], "until": "public" }
+}
