@@ -1,5 +1,7 @@
 ---
 import { sitePath } from '../../lib/site-path.ts';
+import Housing from '../../components/Housing.astro';
+import {directory,rentals,bills} from '../../lib/housing-data.ts';
 import Base from '../../layouts/Base.astro';
 import ApartmentComments from '../../components/ApartmentComments.astro';
 import { catalog, neighborhoodApartments } from '../../lib/catalog.ts';
@@ -7,7 +9,7 @@ import { pricePer33 } from '../../lib/apartment-rankings.ts';
 import { DISTRICTS, formatPrice, monthsEnding, TRADE_TYPES, type Apartment } from '../../lib/market.ts';
 
 export function getStaticPaths() {
-  return catalog.apartments.map((apartment) => ({ params: { id: apartment.id }, props: { apartment } }));
+  return directory.map((apartment) => ({ params: { id: apartment.id }, props: { apartment } }));
 }
 
 const { apartment } = Astro.props as { apartment: Apartment };
@@ -20,10 +22,10 @@ const related = (neighborhoodApartments.get(`${district}:${neighborhood}`) ?? []
   .slice(0, 6);
 const current = areas.find(({ area }) => area === defaultArea)!;
 const firstMonth = monthsEnding(catalog.month, 36)[0];
-const transactions = current.trades.filter(({ date }) => date.slice(0, 7) >= firstMonth);
-const latest = current.trades[0];
+const transactions = current?.trades.filter(({ date }) => date.slice(0, 7) >= firstMonth) ?? [];
+const latest = current?.trades[0];
 const data = JSON.stringify({ areas, endMonth: catalog.month, defaultArea }).replaceAll('<', '\\u003c');
-const description = `${address} ${name} 아파트 매매 실거래가. 전용 ${defaultArea}㎡ 최근 계약은 ${latest.date} ${formatPrice(latest.price)}원입니다. 면적별 최근 실거래가와 3.3㎡당 금액을 확인하세요.`;
+const description = latest ? `${address} ${name} 아파트 매매 실거래가. 전용 ${defaultArea}㎡ 최근 계약은 ${latest.date} ${formatPrice(latest.price)}원입니다. 면적별 최근 실거래가와 3.3㎡당 금액을 확인하세요.` : `${address} ${name} 전월세 실거래가와 임대면적별 계약 내역`;
 const districtPath = sitePath(`/seoul/${district}/`);
 const neighborhoodPath = `${districtPath}#${encodeURIComponent(neighborhood)}`;
 const crumbs = [
@@ -40,7 +42,7 @@ const breadcrumbs = JSON.stringify({
   })),
 }).replaceAll('<', '\\u003c');
 ---
-<Base title={`${name} 실거래가 · ${address}`} description={description}>
+<Base title={`${name} 실거래가 · ${address}`} description={description+(rentals.has(apartment.id)?' 전월세 보증금과 임대료.':'')+(bills.has(apartment.id)?' 공용관리비.':'')}>
   <script is:inline type="application/ld+json" set:html={breadcrumbs}></script>
   <div class="wrap apartment" data-apartment>
     <nav class="breadcrumbs" aria-label="현재 위치"><a href={sitePath('/')}>서울</a><span aria-hidden="true">/</span><a href={districtPath}>{districtName}</a><span aria-hidden="true">/</span><a href={neighborhoodPath}>{neighborhood}</a><span aria-hidden="true">/</span><span aria-current="page">{name}</span></nav>
@@ -51,6 +53,8 @@ const breadcrumbs = JSON.stringify({
     <p class="share-feedback" data-share-status role="status" hidden></p>
     <input data-share-url class="share-url" type="url" aria-label="공유할 주소" readonly hidden />
 
+    <Housing apt={apartment} />
+    {current && <div data-sales>
     <dl class="metrics">
       <div><dt>선택 면적 최근 거래가</dt><dd data-latest>{formatPrice(latest.price)}원</dd><small data-latest-date>{latest.date} 계약</small></div>
       <div><dt>전용면적</dt><dd data-area-metric>{defaultArea}㎡</dd><small>{areas.length}개 전용면적</small></div>
@@ -107,6 +111,7 @@ const breadcrumbs = JSON.stringify({
         </tr>)}</tbody>
       </table>
     </section>
+    </div>}
     <ApartmentComments apartmentId={apartment.id} />
     {related.length > 0 && <section class="trade-card related-apartments" aria-labelledby="related-heading">
       <h2 id="related-heading">{neighborhood} 다른 아파트</h2>
@@ -118,7 +123,7 @@ const breadcrumbs = JSON.stringify({
   </div>
 </Base>
 <script>
-  import '../../scripts/apartment.ts';
+  if(document.querySelector('[data-sales]')) import('../../scripts/apartment.ts');
 </script>
 <style>
   .related-apartments h2 { margin: 0 0 10px; font-size: 1.16rem; }

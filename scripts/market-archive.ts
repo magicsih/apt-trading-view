@@ -1,3 +1,4 @@
+import {housingArchive} from './housing-archive.ts';
 import { appendFile, mkdir, writeFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import { gunzipSync } from 'node:zlib';
@@ -45,21 +46,30 @@ try {
   const last = await readObservation(store);
   let current = last;
   let latest = last ? await readSnapshot(store, last) : await approvedSnapshot(api, sourceSha);
-  if (mode !== 'deploy') {
+  const night=!process.env.APT_CRON || process.env.APT_CRON==='30 13 * * *';
+  if (mode !== 'deploy' && night) {
+    try {
     const now = new Date().toISOString();
     const snapshot = await refreshSnapshot(createSeoulClient(process.env.APT_TRADE_PRICE_API_KEY ?? ''),
       latest?.snapshot ?? null, refreshMode(now, mode === 'full'), now);
     current = await archiveSnapshot(store, snapshot);
     latest = await readSnapshot(store, current);
+    } catch(error) {
+      if (!last) throw error;
+      current=last;
+      console.warn('::warning::매매 갱신 실패, 마지막 검증 자료 사용');
+    }
   }
   if (!latest) throw new Error('공개에 사용할 승인된 초기 스냅숏 또는 수집 기록이 없습니다.');
 
   const week = current ? await weeklyComparison(store, current, latest.snapshot)
     : { currentDay: seoulDay(latest.snapshot.collectedAt), previousDay: null, changes: [] };
-  const digest = viewDigest(current?.digest ?? snapshotDigest(latest.snapshot), week);
+  const housing=await housingArchive(api,execution,mode,night);
+  const saleDigest=viewDigest(current?.digest ?? snapshotDigest(latest.snapshot), week);
+  const digest=createHash('sha256').update(saleDigest+housing.digest).digest('hex');
   const published = mode === 'scheduled' ? await readPublishedMarket(process.env.APT_SITE_URL ?? '', execution) : null;
   const decision = deploymentDecision(mode === 'scheduled', published, sourceSha, digest);
-  const marker = { sourceSha, digest, collectedAt: latest.snapshot.collectedAt, checkedAt: current?.checkedAt ?? latest.snapshot.collectedAt };
+  const marker = { sourceSha, digest, sources:{...housing.sources,sales:{digest:saleDigest,checkedAt:current?.checkedAt??latest.snapshot.collectedAt}}, collectedAt: latest.snapshot.collectedAt, checkedAt: current?.checkedAt ?? latest.snapshot.collectedAt };
   await output('publish', String(decision === 'publish'));
   console.log(JSON.stringify({ ...marker, changed: current?.digest !== last?.digest, decision }));
   if (decision === 'publish') {

@@ -47,3 +47,16 @@ python tests/browser.py
 - 일별 관측과 내용이 달라진 스냅숏은 `apt-market-YYYY-MM` 초안 릴리스에 보관한다. 예약 작업은 공개 코드와 같은 커밋에서 자료나 집계가 달라졌을 때 검수와 배포를 실행한다. 최근 같은 커밋의 웹 검사 결과가 없다면 웹 검사를 다시 실행한다. `/market-status.json`에서 공개된 커밋과 자료 지문 및 수집 시각을 확인할 수 있다.
 - 도메인 연결 시 DNS에서 `apt.seorilabs.com`을 `magicsih.github.io`로 가리키는 CNAME을 만들고, `Settings → Pages → Custom domain`에 `apt.seorilabs.com`을 지정한다. 인증서가 준비되면 HTTPS 강제를 켠다. 이어 같은 워크플로를 다시 실행해 내부 링크, 대표 URL과 사이트맵을 새 도메인에 맞춰 빌드한다.
 - Search Console과 네이버 서치어드바이저의 HTML 인증 값은 `APT_GOOGLE_VERIFICATION`과 `APT_NAVER_VERIFICATION`에 넣는다. 사이트맵 주소는 `/sitemap.xml`이다.
+
+### 서울 전월세, 청약과 공용관리비
+
+[수집 범위와 검증 기준](docs/design/housing-data/design.md)을 참고하세요. Pages 워크플로의 수집 단계에 정의된 네 가지 추가 Secrets를 등록합니다. 최초 수집은 full, 저장 자료 재배포는 deploy를 사용합니다. 월별 apt-housing 초안에 압축 데이터와 SHA-256 지문을 기록하며, 공용관리비는 매일 최대 250개 단지·월을 순차 조회합니다. 자료가 없는 단지는 0원으로 집계하지 않습니다.
+
+실데이터 로컬 빌드에는 매매 스냅숏 외에 주거 데이터도 필요합니다. 저장소 초안을 읽을 권한이 있는 계정으로 아래 명령을 사용하면 수집 API를 다시 호출하지 않고 공개 빌드용 데이터를 복원할 수 있습니다.
+
+```sh
+GITHUB_RUN_ID=0 GITHUB_RUN_ATTEMPT=1 GITHUB_REPOSITORY=magicsih/apt-trading-view GITHUB_SHA="$(git rev-parse HEAD)" \
+  GH_TOKEN="$(gh auth token)" APT_PAGES_MODE=deploy node scripts/market-archive.ts
+```
+
+gh 로그인과 기존 월별 관측 기록이 필요합니다. 매매 관측 기록이 아직 없을 때는 GITHUB_SHA에 승인된 초기 매매 스냅숏의 커밋 SHA를 지정합니다.

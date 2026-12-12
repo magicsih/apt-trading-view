@@ -1,0 +1,114 @@
+---
+import Base from '../../layouts/Base.astro';
+import { listings, comparable, checked } from '../../lib/housing-data.ts';
+import { amount, type Row } from '../../lib/housing.ts';
+import { median } from '../../lib/insights.ts';
+import { formatPrice } from '../../lib/market.ts';
+import { sitePath } from '../../lib/site-path.ts';
+export function getStaticPaths() {
+  return listings.map((n) => ({ params: { id: n.id }, props: { n } }));
+}
+const { n } = Astro.props as { n: (typeof listings)[number] };
+const matches = (model: Row, row: Row) =>
+  model.MODEL_NO != null && row.MODEL_NO != null
+    ? Number(model.MODEL_NO) === Number(row.MODEL_NO)
+    : model.HOUSE_TY === row.HOUSE_TY;
+---
+
+<Base
+  title={`${n.name} 청약 분양가·경쟁률·당첨 가점`}
+  description={`${n.address} ${n.kind} ${n.count}세대. 접수 일정과 주택형별 분양 최고금액, 청약 결과를 확인하세요.`}
+>
+  <article class="wrap housing">
+    <a class="text-link" href={sitePath('/subscriptions/')}>
+      서울 청약 전체 보기
+    </a>
+    <h1>{n.name}</h1>
+    <p>
+      {n.address} · {n.kind} · {n.count}세대
+    </p>
+    <section class="box">
+      <p class="highlight">
+        {n.status} · {n.start || '미정'} ~ {n.end || '미정'}
+      </p>
+      <p>
+        모집공고 {n.posted} · 당첨자 발표 {n.announcement || '미정'} · 자료 확인 {checked('notices')}
+      </p>
+      <a class="text-link" data-official href={n.url} target="_blank" rel="noopener">
+        청약홈에서 자격과 접수 시간 확인 ↗
+      </a>
+    </section>
+    {!n.models.length && <p>주택형별 자료가 아직 공개되지 않았습니다.</p>}
+    {n.models.map((m) => {
+      const price = amount(m.LTTOT_TOP_AMOUNT);
+      const rates = n.rates.filter((r) => matches(m, r));
+      const scores = n.scores.filter((r) => matches(m, r));
+      const sales = comparable(n, String(m.HOUSE_TY));
+      const mid = median(sales.map((s) => s.price).sort((a, b) => a - b));
+      return (
+        <section class="box">
+          <h2>
+            {m.HOUSE_TY}형 · 일반 {m.SUPLY_HSHLDCO ?? '–'}세대{' '}
+            {Number(m.SPSPLY_HSHLDCO) > 0 && `· 특별 ${m.SPSPLY_HSHLDCO}세대`}
+          </h2>
+          <p class="highlight">분양 최고금액 {price ? formatPrice(price) + '원' : '미공개'}</p>
+          {sales.length >= 3 && price ? (
+            <details>
+              <summary>
+                같은 동 매매 중위가 {formatPrice(mid)}원 · {sales.length}건
+              </summary>
+              <p>
+                공고 직전 12개월, 주택형 숫자의 정수부와 같은 ㎡대의 실거래 기준입니다. 분양 최고금액이{' '}
+                {formatPrice(Math.abs(price - mid))}원{' '}
+                {price === mid ? '차이입니다' : price > mid ? '높습니다' : '낮습니다'}.
+              </p>
+              {[...new Map(sales.map((s) => [s.id, s.name]))].map(([id, name]) => (
+                <a class="text-link" href={sitePath(`/apt/${id}/`)}>
+                  {name}
+                </a>
+              ))}
+            </details>
+          ) : (
+            <p>같은 법정동과 면적대에서 비교할 자료가 부족합니다.</p>
+          )}
+          <h3>청약 경쟁률</h3>
+          {rates.length ? (
+            rates.map((r) => (
+              <div class="notice-row">
+                <strong>
+                  {r.RESIDE_SENM || n.kind} {r.SUBSCRPT_RANK_CODE && `${r.SUBSCRPT_RANK_CODE}순위`}
+                </strong>
+                <span>
+                  신청 {r.REQ_CNT ?? '–'}건 ·{' '}
+                  {amount(r.CMPET_RATE) !== null ? r.CMPET_RATE + ' 대 1' : r.CMPET_RATE || '미공개'}
+                </span>
+              </div>
+            ))
+          ) : (
+            <p>공개된 경쟁률이 없습니다.</p>
+          )}
+          <h3>당첨 가점</h3>
+          {scores.length ? (
+            scores.map((r) => (
+              <div class="notice-row">
+                <strong>{r.RESIDE_SENM}</strong>
+                <span>
+                  최저 {r.LWET_SCORE ?? '–'} · 평균 {r.AVRG_SCORE ?? '–'} · 최고 {r.TOP_SCORE ?? '–'}
+                </span>
+              </div>
+            ))
+          ) : (
+            <p>공개된 가점이 없습니다.</p>
+          )}
+        </section>
+      );
+    })}
+  </article>
+</Base>
+<script>
+  const track = (event: string) => (window as Window & { dataLayer?: object[] }).dataLayer?.push({ event });
+  track('subscription_view');
+  document
+    .querySelector('[data-official]')
+    ?.addEventListener('click', () => track('subscription_official_click'));
+</script>

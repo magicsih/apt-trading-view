@@ -1,0 +1,71 @@
+---
+import Base from '../../layouts/Base.astro';
+import { listings, active, checked } from '../../lib/housing-data.ts';
+import { sitePath } from '../../lib/site-path.ts';
+const sorted = [...active, ...listings.filter((n) => !active.includes(n))];
+---
+
+<Base
+  title="서울 아파트 청약 일정과 경쟁률"
+  description="서울 일반분양, 무순위, 임의공급 모집공고를 검색하고 분양 최고금액과 당첨 가점을 확인하세요."
+>
+  <div class="wrap housing">
+    <h1>서울 아파트 청약</h1>
+    <p>
+      청약홈 · {checked('notices')} 확인 · 전체 {sorted.length}건
+    </p>
+    <section class="box">
+      <input type="search" id="find-notice" placeholder="단지명 또는 지역 검색" aria-label="청약 검색" />
+      <select id="phase" aria-label="접수 상태">
+        <option value="">모든 일정</option>
+        {[...new Set(sorted.map((n) => n.status))].map((s) => (
+          <option>{s}</option>
+        ))}
+      </select>
+      <select id="kind" aria-label="공급 유형">
+        <option value="">모든 공급 유형</option>
+        {[...new Set(sorted.map((n) => n.kind))].map((s) => (
+          <option>{s}</option>
+        ))}
+      </select>
+      <p id="found" role="status"></p>
+      {sorted.map((n) => (
+        <a
+          class="notice-row"
+          data-phase={n.status}
+          data-kind={n.kind}
+          href={sitePath(`/subscriptions/${n.id}/`)}
+        >
+          <div>
+            <strong>{n.name}</strong>
+            <p>{n.address}</p>
+            <small>
+              {n.kind} · {n.count}세대
+            </small>
+          </div>
+          <span>
+            {n.status} · {n.start || '미정'} ~ {n.end || '미정'}
+          </span>
+        </a>
+      ))}
+    </section>
+  </div>
+</Base>
+<script>
+  const query = document.querySelector<HTMLInputElement>('#find-notice')!;
+  const phase = document.querySelector<HTMLSelectElement>('#phase')!;
+  const kind = document.querySelector<HTMLSelectElement>('#kind')!;
+  for (const el of [query, phase, kind])
+    el.addEventListener('input', () => {
+      let count = 0;
+      for (const link of document.querySelectorAll<HTMLElement>('[data-phase]')) {
+        link.hidden = !!(
+          (phase.value && link.dataset.phase !== phase.value) ||
+          (kind.value && link.dataset.kind !== kind.value) ||
+          !link.textContent?.replaceAll(' ', '').includes(query.value.replaceAll(' ', ''))
+        );
+        if (!link.hidden) count++;
+      }
+      document.querySelector('#found')!.textContent = count ? count + '건' : '조건에 맞는 공고가 없습니다.';
+    });
+</script>
