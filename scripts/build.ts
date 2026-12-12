@@ -7,10 +7,11 @@ if (check.error) throw check.error;
 if (check.status !== 0) process.exit(check.status ?? 1);
 
 const files = readdirSync('dist', { recursive: true, withFileTypes: true }).filter((file) => file.isFile());
-if (files.length + 1 > 20_000) throw new Error('Cloudflare Pages Free 파일 수 한도 초과');
+let bytes = 0;
 for (const file of files) {
-  if (statSync(resolve(file.parentPath, file.name)).size > 25 * 1024 * 1024) throw new Error(`정적 파일 크기 한도 초과: ${file.name}`);
+  bytes += statSync(resolve(file.parentPath, file.name)).size;
 }
+if(bytes > 990_000_000) throw new Error('GitHub Pages 공개 용량 초과');
 writeFileSync('dist/_headers', [
   '/*',
   '  X-Content-Type-Options: nosniff',

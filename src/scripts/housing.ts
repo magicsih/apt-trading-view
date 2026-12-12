@@ -1,0 +1,122 @@
+import type { Lease } from '../lib/housing.ts';
+import { formatPrice, monthsEnding, type Apartment } from '../lib/market.ts';
+import { median } from '../lib/insights.ts';
+const root = document.querySelector<HTMLElement>('[data-residence]')!;
+const sales = document.querySelector<HTMLElement>('[data-sales]');
+const data = JSON.parse(document.querySelector('[data-apartment-data]')!.textContent!) as Pick<
+  Apartment,
+  'areas'
+> & { endMonth: string };
+let request: Promise<Record<string, Lease[]>> | undefined;
+const middle = (values: number[]) => median(values.sort((a, b) => a - b));
+async function display(panel: HTMLElement) {
+  const kind = panel.dataset.panel!;
+  const monthly = kind === '월세';
+  const area = panel.querySelector<HTMLSelectElement>('[data-size]')!.value;
+  const band = panel.querySelector<HTMLSelectElement>('[data-deposit]')?.value;
+  const summary = panel.querySelector<HTMLElement>('[data-summary]')!;
+  const body = panel.querySelector('tbody')!;
+  const chart = panel.querySelector<HTMLElement>('[data-trend]')!;
+  const note = panel.querySelector<HTMLElement>('[data-readout]')!;
+  const next = panel.querySelector<HTMLButtonElement>('[data-next]')!;
+  summary.textContent = '계약을 불러오는 중입니다.';
+  try {
+    request ??= fetch(root.dataset.url!).then((r) => {
+      if (!r.ok) throw Error();
+      return r.json();
+    });
+    const all = (await request)[root.dataset.residence!];
+    const matches = all.filter(
+      (r) =>
+        r.kind === kind &&
+        r.area === area &&
+        (!band || [5000, 10000, 30000, Infinity].findIndex((max) => r.deposit < max) === Number(band)),
+    );
+    const months = monthsEnding(data.endMonth, 36);
+    const byMonth = Map.groupBy(matches, (r) => r.date.slice(0, 7));
+    const trades = data.areas.find((a) => a.area === area)?.trades ?? [];
+    const points = months.map((m) => {
+      const rows = byMonth.get(m) ?? [];
+      const sale = trades.filter((r) => r.date.startsWith(m));
+      return {
+        m,
+        count: rows.length,
+        price: rows.length ? middle(rows.map((r) => (monthly ? r.rent : r.deposit))) : 0,
+        sale: !monthly && sale.length ? middle(sale.map((r) => r.price)) : 0,
+      };
+    });
+    const high = Math.max(1, ...points.flatMap((p) => [p.price, p.sale]));
+    const ratio = points.findLast((p) => p.sale && p.price);
+    summary.textContent = matches.length
+      ? `${matches.length.toLocaleString()}건 · 월별 ${monthly ? '임대료' : '전세보증금(파랑)과 매매가(청록)'} 중위값` +
+        (ratio ? ` · ${ratio.m} 전세가율 ${((100 * ratio.price) / ratio.sale).toFixed(1)}%` : '')
+      : '조건에 맞는 계약이 없습니다.';
+    chart.replaceChildren();
+    chart.className = matches.length ? 'bars' : '';
+    note.textContent = '';
+    for (const p of matches.length ? points : []) {
+      const label =
+        p.m +
+        ' · ' +
+        p.count +
+        '건 · ' +
+        (p.price ? formatPrice(p.price) + '원' : '계약 없음') +
+        (p.sale ? ' · 매매 ' + formatPrice(p.sale) + '원' : '');
+      for (const value of monthly ? [p.price] : [p.price, p.sale]) {
+        const button = document.createElement('button');
+        button.style.height = (value ? Math.max(2, (100 * value) / high) : 1) + '%';
+        if (!value) button.style.background = 'var(--line)';
+        else if (p.sale && value === p.sale) button.style.background = '#008275';
+        button.title = label;
+        button.setAttribute('aria-label', label);
+        button.onclick = button.onfocus = () => {
+          note.textContent = label;
+        };
+        chart.append(button);
+      }
+      if (p.price) note.textContent = label;
+    }
+    body.replaceChildren();
+    let count = 0;
+    function more() {
+      for (const r of matches.slice(count, count + 20)) {
+        const tr = body.insertRow();
+        for (const value of [
+          r.date,
+          formatPrice(r.deposit) + '원',
+          ...(monthly ? [r.rent + '만원'] : []),
+          r.floor ?? '–',
+          r.renewal || '–',
+        ])
+          tr.insertCell().textContent = String(value);
+      }
+      count += 20;
+      next.hidden = count >= matches.length;
+    }
+    next.onclick = more;
+    more();
+  } catch {
+    request = undefined;
+    summary.textContent = '계약을 불러오지 못했습니다. 탭을 다시 선택하세요.';
+  }
+}
+function activate(kind: string) {
+  if (sales) sales.hidden = kind !== '매매';
+  for (const tab of root.querySelectorAll<HTMLElement>('[data-tab]'))
+    tab.setAttribute('aria-pressed', String(tab.dataset.tab === kind));
+  for (const panel of root.querySelectorAll<HTMLElement>('[data-panel]')) {
+    panel.hidden = panel.dataset.panel !== kind;
+    if (!panel.hidden && panel.querySelector('[data-size]')) void display(panel);
+  }
+  if (kind !== '매매')
+    (window as Window & { dataLayer?: object[] }).dataLayer?.push({
+      event:
+        kind === '관리비' ? 'management_compare' : kind === '청약' ? 'subscription_history' : 'rental_view',
+      kind,
+    });
+}
+for (const tab of root.querySelectorAll<HTMLButtonElement>('[data-tab]'))
+  tab.onclick = () => activate(tab.dataset.tab!);
+for (const input of root.querySelectorAll('select'))
+  input.onchange = () => void display(input.closest('section')!);
+if (!sales) activate(root.querySelector<HTMLElement>('[data-tab]')!.dataset.tab!);
