@@ -19,11 +19,15 @@ export function searchApartments(entries: readonly SearchEntry[], query: string)
     .map(({ text, lot }) => ({ text: text.replace(/아파트$/, ''), lot }));
   if (!words.length) return null;
   const phrase = words.map(({ text }) => text).join('');
+  const placeWords = words.filter(({ lot }) => !lot);
+  const addressQuery = placeWords.length > 0 && placeWords.length < words.length &&
+    placeWords.every(({ text }) => /[구동가]$/.test(text));
   return entries.flatMap((entry) => {
     const name = compact(entry.name).replace(/아파트$/, '');
     const location = compact(`${entry.district} ${entry.neighborhood}`);
     const addressLot = entry.lot.normalize('NFKC').replace(/\s+/g, '');
-    if (!words.every(({ text, lot }) => name.includes(text) || (lot ? lot === addressLot : location.includes(text)))) return [];
+    if (!words.every(({ text, lot }) => (!addressQuery && name.includes(text)) ||
+      (lot ? lot === addressLot : location.includes(text)))) return [];
     const exactName = name === phrase || words.some(({ text }) => text === name);
     const exactLot = words.some(({ lot }) => lot === addressLot);
     const prefixName = name.startsWith(phrase) || words.some(({ text }) => name.startsWith(text));

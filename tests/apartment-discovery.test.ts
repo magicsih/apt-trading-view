@@ -24,14 +24,15 @@ test('단지 이름, 띄어쓰기, 지역명과 지번을 검색하고 이름이
 test('지번 913은 169-13이나 913-1과 섞이지 않고 번지 표기와 산 지번을 허용한다', () => {
   const entries = [
     { ...entry, id: '11710-b', name: '주성파크빌', lot: '169-13' },
-    { ...entry, id: '11710-c', name: '헬리오시티팰리스', lot: '913-1' },
-    { ...entry, id: '11710-d', name: '미성아파트', lot: '산12-3' },
+    { ...entry, id: '11710-c', name: '비교 단지 913-1', lot: '913-1' },
+    { ...entry, id: '11710-d', name: '현대14차', lot: '산12-3' },
     entry,
   ];
   assert.deepEqual(searchApartments(entries, '송파구 가락동 913'), [entry]);
   assert.deepEqual(searchApartments(entries, '가락동 913번지'), [entry]);
   assert.deepEqual(searchApartments(entries, '가락동 169 - 13'), [entries[0]]);
   assert.deepEqual(searchApartments(entries, '가락동 산 12-3'), [entries[2]]);
+  assert.deepEqual(searchApartments(entries, '송파구 현대 14'), [entries[2]]);
 });
 
 const trade: Trade = {
