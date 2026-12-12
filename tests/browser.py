@@ -133,6 +133,11 @@ def verify(browser, base, viewport, live, screenshots, site_url, comments):
     search.fill("서울 송파구 헬리오 시티 아파트 실거래가" if live else "서울 예시 송파구 아파트 실거래가")
     result = page.locator("#search-results a").first
     expect(result).to_contain_text("송파구")
+    if live:
+        expect(result).to_contain_text("헬리오시티")
+        search.fill("송파구 가락동 913")
+        expect(result).to_contain_text("헬리오시티")
+        expect(page.locator("#search-results")).not_to_contain_text("주성파크빌")
     search.press("ArrowDown")
     expect(result).to_be_focused()
     result.press("Enter")

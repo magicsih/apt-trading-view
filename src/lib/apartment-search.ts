@@ -10,15 +10,24 @@ const compact = (value: string) => value.normalize('NFKC').toLocaleLowerCase('ko
 const genericWords = new Set(['서울', '서울시', '서울특별시', '아파트', '매매', '실거래가']);
 
 export function searchApartments(entries: readonly SearchEntry[], query: string) {
-  const words = query.trim().split(/\s+/).map(compact).filter((word) => word && !genericWords.has(word))
-    .map((word) => word.replace(/아파트$/, ''));
+  const words = query.normalize('NFKC').trim().replace(/(\d)\s*-\s*(?=\d)/g, '$1-')
+    .replace(/(^|\s)산\s+(?=\d)/g, '$1산').replace(/(\d)\s+번지(?=\s|$)/g, '$1번지')
+    .split(/\s+/).map((word) => ({
+      text: compact(word),
+      lot: /^(산?\d+(?:-\d+)?)(?:번지)?$/.exec(word)?.[1],
+    })).filter(({ text }) => text && !genericWords.has(text))
+    .map(({ text, lot }) => ({ text: text.replace(/아파트$/, ''), lot }));
   if (!words.length) return [];
-  const phrase = words.join('');
+  const phrase = words.map(({ text }) => text).join('');
   return entries.flatMap((entry) => {
     const name = compact(entry.name).replace(/아파트$/, '');
-    const location = compact(`${entry.district} ${entry.neighborhood} ${entry.lot}`);
-    if (!words.every((word) => name.includes(word) || location.includes(word))) return [];
-    const priority = name === phrase || words.includes(name) ? 0 : name.startsWith(phrase) || words.some((word) => name.startsWith(word)) ? 1 : 2;
+    const location = compact(`${entry.district} ${entry.neighborhood}`);
+    const addressLot = entry.lot.normalize('NFKC').replace(/\s+/g, '');
+    if (!words.every(({ text, lot }) => name.includes(text) || (lot ? lot === addressLot : location.includes(text)))) return [];
+    const exactName = name === phrase || words.some(({ text }) => text === name);
+    const exactLot = words.some(({ lot }) => lot === addressLot);
+    const prefixName = name.startsWith(phrase) || words.some(({ text }) => name.startsWith(text));
+    const priority = exactName ? 0 : exactLot ? 1 : prefixName ? 2 : 3;
     return [{ entry, priority }];
   }).sort((a, b) => a.priority - b.priority).map(({ entry }) => entry);
 }
