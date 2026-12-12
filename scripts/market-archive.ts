@@ -1,12 +1,12 @@
 import { appendFile, mkdir, writeFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
-import { archiveSnapshot, publishedDigest, readObservation, readSnapshot, recordPublished, type ArchiveStore, type Observation } from '../src/lib/archive.ts';
+import { gunzipSync } from 'node:zlib';
+import { archiveSnapshot, readObservation, readSnapshot, snapshotDigest, type ArchiveStore, type Observation } from '../src/lib/archive.ts';
+import { githubMarketStore, githubReleases } from '../src/lib/github-archive.ts';
 import { maturePeriods, observationChanges } from '../src/lib/insights.ts';
-import type { Snapshot } from '../src/lib/market.ts';
-import { r2Archive } from '../src/lib/r2-archive.ts';
+import { seoulDay, validateSnapshot, type Snapshot } from '../src/lib/market.ts';
+import { deploymentDecision, readPublishedMarket } from '../src/lib/market-publication.ts';
 import { createSeoulClient, refreshMode, refreshSnapshot } from '../src/lib/seoul.ts';
-
-const [, , command, digest, sourceSha] = process.argv;
 
 async function weeklyComparison(store: ArchiveStore, current: Observation, snapshot: Snapshot) {
   const date = new Date(Date.parse(current.day) - 7 * 86_400_000).toISOString().slice(0, 10);
@@ -16,8 +16,8 @@ async function weeklyComparison(store: ArchiveStore, current: Observation, snaps
   return { currentDay: current.day, previousDay: older?.day ?? null, changes };
 }
 
-function viewDigest(record: Observation, week: Awaited<ReturnType<typeof weeklyComparison>>) {
-  const fields = [record.digest, maturePeriods(record.day).recent[2], Boolean(week.previousDay), week.changes];
+function viewDigest(digest: string, week: Awaited<ReturnType<typeof weeklyComparison>>) {
+  const fields = [digest, maturePeriods(week.currentDay).recent[2], Boolean(week.previousDay), week.changes];
   return createHash('sha256').update(JSON.stringify(fields)).digest('hex');
 }
 
@@ -25,34 +25,49 @@ async function output(name: string, value: string) {
   if (process.env.GITHUB_OUTPUT) await appendFile(process.env.GITHUB_OUTPUT, `${name}=${value}\n`);
 }
 
+async function approvedSnapshot(api: ReturnType<typeof githubReleases>, sourceSha: string) {
+  const evidence = (await api.releases()).find(({ draft, tag_name }) => draft && tag_name === 'development-evidence');
+  const asset = evidence && (await api.assets(evidence)).find(({ name, state }) => state === 'uploaded' && name === `market.${sourceSha}.json.gz`);
+  if (!asset) throw new Error('초기 수집에 사용할 승인된 실거래 스냅숏이 없습니다.');
+  const data = await api.download(asset);
+  const snapshot = JSON.parse(gunzipSync(data).toString('utf8')) as Snapshot;
+  validateSnapshot(snapshot, true);
+  return { snapshot, data };
+}
+
 try {
-  const store = r2Archive(process.env.CLOUDFLARE_ACCOUNT_ID ?? '', process.env.APT_R2_BUCKET ?? '', process.env.CLOUDFLARE_R2_API_TOKEN ?? '');
-  if (command === 'published') {
-    await recordPublished(store, digest, sourceSha);
-  } else if (command === 'collect') {
-    const date = new Date().toISOString();
-    const mode = refreshMode(date, process.argv.includes('--full'));
-    const last = await readObservation(store);
-    const previous = last && mode === 'recent' ? (await readSnapshot(store, last)).snapshot : null;
-    const response = await refreshSnapshot(createSeoulClient(process.env.APT_TRADE_PRICE_API_KEY ?? ''), previous, mode, date);
-    const entry = await archiveSnapshot(store, response);
-    const week = await weeklyComparison(store, entry, response);
-    const needsPublish = (await publishedDigest(store)) !== viewDigest(entry, week);
-    await output('publish', String(needsPublish));
-    console.log(JSON.stringify({ checkedAt: entry.checkedAt, changed: entry.digest !== last?.digest, needsPublish }));
-  } else if (command === 'download') {
-    const current = await readObservation(store);
-    if (!current) throw new Error('먼저 실거래 수집 워크플로를 실행해 주세요.');
-    const latest = await readSnapshot(store, current);
-    const week = await weeklyComparison(store, current, latest.snapshot);
+  const sourceSha = process.env.GITHUB_SHA ?? '';
+  const mode = process.env.APT_PAGES_MODE;
+  if (!/^[a-f0-9]{40}$/.test(sourceSha) || !mode || !['deploy', 'refresh', 'full', 'scheduled'].includes(mode)) {
+    throw new Error('GitHub Pages 후보와 실행 모드가 필요합니다.');
+  }
+  const execution = `${process.env.GITHUB_RUN_ID}.${process.env.GITHUB_RUN_ATTEMPT}`;
+  const api = githubReleases(process.env.GITHUB_REPOSITORY ?? '', process.env.GH_TOKEN ?? '');
+  const store = githubMarketStore(api, execution);
+  const last = await readObservation(store);
+  let current = last;
+  let latest = last ? await readSnapshot(store, last) : await approvedSnapshot(api, sourceSha);
+  if (mode !== 'deploy') {
+    const now = new Date().toISOString();
+    const snapshot = await refreshSnapshot(createSeoulClient(process.env.APT_TRADE_PRICE_API_KEY ?? ''),
+      latest.snapshot, refreshMode(now, mode === 'full'), now);
+    current = await archiveSnapshot(store, snapshot);
+    latest = await readSnapshot(store, current);
+  }
+
+  const week = current ? await weeklyComparison(store, current, latest.snapshot)
+    : { currentDay: seoulDay(latest.snapshot.collectedAt), previousDay: null, changes: [] };
+  const digest = viewDigest(current?.digest ?? snapshotDigest(latest.snapshot), week);
+  const published = mode === 'scheduled' ? await readPublishedMarket(process.env.APT_SITE_URL ?? '', execution) : null;
+  const decision = deploymentDecision(mode === 'scheduled', published, sourceSha, digest);
+  const marker = { sourceSha, digest, collectedAt: latest.snapshot.collectedAt, checkedAt: current?.checkedAt ?? latest.snapshot.collectedAt };
+  await output('publish', String(decision === 'publish'));
+  console.log(JSON.stringify({ ...marker, changed: current?.digest !== last?.digest, decision }));
+  if (decision === 'publish') {
     await mkdir('.data', { recursive: true });
     await writeFile('.data/market.json.gz', latest.data);
-    await writeFile('.data/observations.json', JSON.stringify({
-      snapshotCollectedAt: latest.snapshot.collectedAt, ...week,
-    }));
-    await output('digest', viewDigest(current, week));
-  } else {
-    throw new Error('실거래 보관 명령은 collect, download, published 중 하나여야 합니다.');
+    await writeFile('.data/observations.json', JSON.stringify({ snapshotCollectedAt: latest.snapshot.collectedAt, ...week }));
+    await writeFile('.data/market-status.json', JSON.stringify(marker));
   }
 } catch (error) {
   console.error(error instanceof Error ? error.message : '실거래 보관 작업 실패');

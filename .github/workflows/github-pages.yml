@@ -1,6 +1,19 @@
 name: GitHub Pages 공개 배포
 on:
   workflow_dispatch:
+    inputs:
+      mode:
+        description: 배포 방식
+        type: choice
+        options:
+          - deploy
+          - refresh
+          - full
+          - scheduled
+        default: deploy
+  schedule:
+    # 서울시 갱신 예정 시간 이후 KST 22:30
+    - cron: '30 13 * * *'
 
 permissions: {}
 
@@ -14,43 +27,50 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
-      actions: read
+      actions: write
       pages: read
+    outputs:
+      publish: ${{ steps.market.outputs.publish }}
     env:
       ASTRO_TELEMETRY_DISABLED: '1'
     steps:
       - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/configure-pages@v6.0.0
+        id: pages
+      - name: 실거래 수집·보관 및 게시 판단
+        id: market
+        env:
+          GH_TOKEN: ${{ github.token }}
+          APT_PAGES_MODE: ${{ github.event_name == 'schedule' && 'scheduled' || inputs.mode || 'deploy' }}
+          APT_SITE_URL: ${{ steps.pages.outputs.base_url }}
+          APT_TRADE_PRICE_API_KEY: ${{ secrets.APT_TRADE_PRICE_API_KEY }}
+        run: node scripts/market-archive.ts
       - uses: actions/checkout@v7.0.1
+        if: steps.market.outputs.publish == 'true'
         with:
           repository: seorilabs/.github
           ref: main
           path: .governance
           persist-credentials: false
-      - uses: actions/setup-node@v7.2.0
-        with:
-          node-version: 24
-          cache: npm
       - name: 공개 근거 검증
+        if: steps.market.outputs.publish == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          proof_name="development-evidence.$GITHUB_SHA.web.before-deploy.json"
+          gh release download development-evidence --repo "$GITHUB_REPOSITORY" --pattern "$proof_name" --dir .data
+          node scripts/pages-evidence.ts ".data/$proof_name"
           npm ci --prefix .governance
           node .governance/scripts/release/verify-development-evidence.mjs \
-            --repo "$GITHUB_REPOSITORY" --tag development-evidence --sha "$GITHUB_SHA" --target web --phase before-deploy
-      - uses: actions/configure-pages@v6.0.0
-        id: pages
-      - name: 승인한 배포 자료 받기
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          release_id=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases" --jq '.[] | select(.draft and .tag_name == "development-evidence").id')
-          asset_id=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases/$release_id/assets" --jq ".[] | select(.name == \"market.$GITHUB_SHA.json.gz\").id")
-          test -n "$asset_id"
-          mkdir -p .data
-          gh api -H 'Accept: application/octet-stream' "repos/$GITHUB_REPOSITORY/releases/assets/$asset_id" > .data/market.json.gz
+            --repo "$GITHUB_REPOSITORY" --file ".data/$proof_name" --sha "$GITHUB_SHA" --target web --phase before-deploy
       - name: 공개용 빌드
+        if: steps.market.outputs.publish == 'true'
         env:
           APT_LIVE: '1'
           APT_SITE_URL: ${{ steps.pages.outputs.base_url }}
@@ -60,12 +80,17 @@ jobs:
         run: |
           npm ci
           npm run build
+          cp .data/market-status.json dist/market-status.json
       - uses: actions/setup-python@v7.1.0
+        if: steps.market.outputs.publish == 'true'
         with:
           python-version: '3.12'
       - run: pip install playwright==1.63.0
+        if: steps.market.outputs.publish == 'true'
       - run: python -m playwright install --with-deps chromium webkit
+        if: steps.market.outputs.publish == 'true'
       - name: 공개용 브라우저 검증
+        if: steps.market.outputs.publish == 'true'
         env:
           APT_SITE_URL: ${{ steps.pages.outputs.base_url }}
           APT_COMMENTS_ENABLED: ${{ vars.APT_HCB_MOD != '' }}
@@ -74,11 +99,13 @@ jobs:
           if [[ "$APT_COMMENTS_ENABLED" == true ]]; then args+=(--comments); fi
           python tests/browser.py "${args[@]}"
       - uses: actions/upload-pages-artifact@v5.0.0
+        if: steps.market.outputs.publish == 'true'
         with:
           path: dist
 
   deploy:
     needs: build
+    if: needs.build.outputs.publish == 'true'
     runs-on: ubuntu-latest
     permissions:
       pages: write

@@ -39,15 +39,11 @@ python tests/browser.py
 
 ## 웹 운영
 
-### GitHub Pages 첫 공개
+### GitHub Pages 배포와 자동 갱신
 
-- `Settings → Pages`에서 GitHub Actions를 소스로 사용한다. `development-evidence` 초안 릴리스에 커밋과 일치하는 웹 검수 JSON 및 검증된 `market.<SHA>.json.gz`를 넣은 뒤, 해당 `main`의 `GitHub Pages 공개 배포`를 수동 실행한다. 사이트는 인증키 없이 이 스냅숏을 빌드한다.
+- `Settings → Pages`에서 GitHub Actions를 소스로 사용한다. 새 코드 공개 전 `development-evidence` 초안 릴리스에 해당 커밋의 웹 검수 JSON을 넣는다. 자료 보관소가 아직 없다면 같은 초안에 검증된 초기 자료 `market.<SHA>.json.gz`도 넣는다.
+- 저장소 Actions Secret `APT_TRADE_PRICE_API_KEY`에는 서울시 API 키를 등록한다. `main`의 `GitHub Pages 공개 배포`를 수동 실행할 때 `deploy`는 기존 자료로 빌드하고, `refresh`는 자료를 수집한 뒤 배포한다. `full`은 60개월을 다시 수집한다. `scheduled`는 수동으로 실행해도 예약과 같은 공개 조건을 적용한다.
+- 매일 한국시간 오후 10시 30분에 수집한다. 최근 3개월을 갱신하고 일요일에는 60개월을 다시 수집한다. 서울시는 원천 자료가 들어오면 오후 9~10시 사이에 갱신한다. 조회 또는 자료 검증에 실패하면 이전 공개본이 계속 열린다.
+- 일별 관측과 내용이 달라진 스냅숏은 `apt-market-YYYY-MM` 초안 릴리스에 보관한다. 예약 작업은 공개 코드와 같은 커밋에서 자료나 집계가 달라졌을 때 검수와 배포를 실행한다. 최근 같은 커밋의 웹 검사 결과가 없다면 웹 검사를 다시 실행한다. `/market-status.json`에서 공개된 커밋과 자료 지문 및 수집 시각을 확인할 수 있다.
 - 도메인 연결 시 DNS에서 `apt.seorilabs.com`을 `magicsih.github.io`로 가리키는 CNAME을 만들고, `Settings → Pages → Custom domain`에 `apt.seorilabs.com`을 지정한다. 인증서가 준비되면 HTTPS 강제를 켠다. 이어 같은 워크플로를 다시 실행해 내부 링크, 대표 URL과 사이트맵을 새 도메인에 맞춰 빌드한다.
-
-### R2 수집과 Cloudflare 배포
-
-- 계정 ID, Pages 프로젝트명, 비공개 R2 Standard 버킷을 각각 저장소 변수 `CLOUDFLARE_ACCOUNT_ID`, `APT_PAGES_PROJECT`, `APT_R2_BUCKET`으로 등록한다. `market-data` 환경에는 서울시 키 `APT_TRADE_PRICE_API_KEY`와 해당 버킷 읽기·쓰기용 `CLOUDFLARE_R2_API_TOKEN`을 공급한다. `production` 환경에는 Pages 배포용 `CLOUDFLARE_API_TOKEN`과 자료 읽기·공개본 기록용 `CLOUDFLARE_R2_API_TOKEN`을 공급한다.
-- `main`에서 `서울 실거래 수집과 보관`을 먼저 실행한다. 최초 실행은 최근 60개월을 조회해 서울시 API가 반환한 거래를 저장한다. 서울시는 원천에 신규 자료가 있으면 한국시간 오후 9~10시에 갱신하며 예약 수집은 매일 오후 10시 30분에 실행한다. 일요일과 `full`을 선택한 수동 실행에서는 최근 60개월을 다시 조회한다. 수집 실패는 이전 정상본을 유지한다.
-- R2의 `market/v1/days/`에는 일별 관측 기록을, `versions/`에는 관측월로 구분한 전체 60개월 스냅숏을, `months/`에는 월마다 마지막으로 검증한 전체 스냅숏을 저장한다. 같은 달에 내용이 같으면 파일을 다시 쓰지 않는다. 보관 기간은 각각 90일, 122일, 5년을 기준으로 운영한다. `versions/`의 유예 기간은 월초 저장본을 월말 관측 기록이 참조할 수 있어서 필요하다. 만료 정책은 이 접두사에만 적용한다. 월별 보관본과 최신 참조를 사용자 승인 없이 삭제하거나 복원하지 않는다.
-- 첫 운영 공개는 승인된 후보에서 `공개 웹 배포`를 수동 실행한다. 공개가 확인되면 그 SHA를 `APT_PUBLISHED_SHA`에 등록한다. 이후 수집은 공개 자료, 통계 비교 기간 또는 일주일 비교 결과가 바뀌었을 때 해당 SHA의 웹 배포를 넘겨준다. 배포 성공 뒤 공개본을 기록하므로, 직전 배포가 실패했다면 데이터가 그대로여도 다음 날 다시 배포한다. `development-evidence`의 동일 후보 SHA 근거가 중앙 `web before-deploy` 검증을 통과해야 한다. 실패 시 이전 Pages 배포가 계속 서비스된다.
-- Pages에서 `apt.seorilabs.com`을 연결하고 DNS에 `apt` CNAME을 추가한다. 공개 주소가 HTTPS로 열리면 Search Console과 네이버 서치어드바이저에서 소유권을 확인한다. HTML 방식이면 `APT_GOOGLE_VERIFICATION`과 `APT_NAVER_VERIFICATION`에 공급자가 발급한 검증 값을 넣는다. `/sitemap.xml`을 두 도구에 제출한다.
+- Search Console과 네이버 서치어드바이저의 HTML 인증 값은 `APT_GOOGLE_VERIFICATION`과 `APT_NAVER_VERIFICATION`에 넣는다. 사이트맵 주소는 `/sitemap.xml`이다.
