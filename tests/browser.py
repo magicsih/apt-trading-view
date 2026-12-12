@@ -143,6 +143,7 @@ def verify(browser, base, viewport, live, screenshots, site_url, comments):
     comment_box = page.get_by_role("region", name="단지 댓글")
     expect(comment_box).to_have_count(1 if comments else 0)
     if comments:
+        expect(comment_box.get_by_role("status")).to_have_count(1)
         if comment_box.evaluate("(panel) => panel.getBoundingClientRect().top > innerHeight + 256"):
             assert not comment_requests
         comment_box.scroll_into_view_if_needed()

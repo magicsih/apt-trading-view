@@ -16,7 +16,7 @@ const thread = new URL(`/apt/${apartmentId}/`, 'https://apt.seorilabs.com').href
 <style>
   .apartment-comments { padding: 18px; }
   .apartment-comments p { color: var(--muted); margin: 5px 0 10px; }
-  .apartment-comments p:empty { display: none; }
+  [data-comment-status]:empty { margin: 0; }
 </style>
 <script>
   const comments = document.querySelector<HTMLElement>('[data-apartment-comments]');
