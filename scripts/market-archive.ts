@@ -2,7 +2,7 @@ import { appendFile, mkdir, writeFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import { gunzipSync } from 'node:zlib';
 import { archiveSnapshot, readObservation, readSnapshot, snapshotDigest, type ArchiveStore, type Observation } from '../src/lib/archive.ts';
-import { githubMarketStore, githubReleases } from '../src/lib/github-archive.ts';
+import { githubMarketStore, githubReleases, readDraftEvidence } from '../src/lib/github-archive.ts';
 import { maturePeriods, observationChanges } from '../src/lib/insights.ts';
 import { seoulDay, validateSnapshot, type Snapshot } from '../src/lib/market.ts';
 import { deploymentDecision, readPublishedMarket } from '../src/lib/market-publication.ts';
@@ -26,10 +26,8 @@ async function output(name: string, value: string) {
 }
 
 async function approvedSnapshot(api: ReturnType<typeof githubReleases>, sourceSha: string) {
-  const evidence = (await api.releases()).find(({ draft, tag_name }) => draft && tag_name === 'development-evidence');
-  const asset = evidence && (await api.assets(evidence)).find(({ name, state }) => state === 'uploaded' && name === `market.${sourceSha}.json.gz`);
-  if (!asset) throw new Error('초기 수집에 사용할 승인된 실거래 스냅숏이 없습니다.');
-  const data = await api.download(asset);
+  const data = await readDraftEvidence(api, `market.${sourceSha}.json.gz`);
+  if (!data) return null;
   const snapshot = JSON.parse(gunzipSync(data).toString('utf8')) as Snapshot;
   validateSnapshot(snapshot, true);
   return { snapshot, data };
@@ -50,10 +48,11 @@ try {
   if (mode !== 'deploy') {
     const now = new Date().toISOString();
     const snapshot = await refreshSnapshot(createSeoulClient(process.env.APT_TRADE_PRICE_API_KEY ?? ''),
-      latest.snapshot, refreshMode(now, mode === 'full'), now);
+      latest?.snapshot ?? null, refreshMode(now, mode === 'full'), now);
     current = await archiveSnapshot(store, snapshot);
     latest = await readSnapshot(store, current);
   }
+  if (!latest) throw new Error('공개에 사용할 승인된 초기 스냅숏 또는 수집 기록이 없습니다.');
 
   const week = current ? await weeklyComparison(store, current, latest.snapshot)
     : { currentDay: seoulDay(latest.snapshot.collectedAt), previousDay: null, changes: [] };

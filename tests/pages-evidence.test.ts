@@ -22,6 +22,14 @@ test('오래된 웹 검수는 동일한 후보의 새 CI 실행으로만 갱신�
     runs: [{ executor: 'ci', kind: 'web-browser', scenarios: [{ id: 'existing-flow', featureIds: ['example'] }] }],
   };
   try {
+    const mockApi = join(dir, 'github.mjs');
+    await writeFile(mockApi, `globalThis.fetch = async (input) => {
+  const path = new URL(input).pathname;
+  if (path.endsWith('/releases')) return Response.json([{ id: 1, tag_name: 'development-evidence', draft: true }]);
+  if (path.endsWith('/releases/1/assets')) return Response.json([{ id: 2, name: 'evidence.json', state: 'uploaded' }]);
+  if (path.endsWith('/releases/assets/2')) return new Response(process.env.TEST_EVIDENCE);
+  throw new Error('예상하지 않은 GitHub 요청');
+};`);
     await writeFile(join(dir, 'gh'), `#!/usr/bin/env node
 const args = process.argv.slice(2);
 if (args.some(arg => arg.includes('/runs?'))) console.log(JSON.stringify({ workflow_runs: [] }));
@@ -32,9 +40,9 @@ else process.exit(2);
 `, { mode: 0o700 });
     await writeFile(file, JSON.stringify(approved));
     const execute = promisify(execFile);
-    const runScript = (metadata: typeof run) => execute(process.execPath, ['scripts/pages-evidence.ts', file], {
+    const runScript = (metadata: typeof run) => execute(process.execPath, ['--import', mockApi, 'scripts/pages-evidence.ts', file], {
       env: { ...process.env, PATH: `${dir}:${process.env.PATH}`, GITHUB_REPOSITORY: repository,
-        GITHUB_SHA: sourceSha, TEST_RUN: JSON.stringify(metadata) },
+        GITHUB_SHA: sourceSha, GH_TOKEN: 'test-token', TEST_RUN: JSON.stringify(metadata), TEST_EVIDENCE: JSON.stringify(approved) },
     });
     await assert.rejects(runScript({ ...run, head_sha: 'b'.repeat(40) }), /현재 공개 후보에서 통과하지 않았습니다/);
     assert.deepEqual(JSON.parse(await readFile(file, 'utf8')), approved);

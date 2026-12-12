@@ -36,6 +36,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7.0.1
         with:
+          fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-node@v7.2.0
         with:
@@ -64,7 +65,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           proof_name="development-evidence.$GITHUB_SHA.web.before-deploy.json"
-          gh release download development-evidence --repo "$GITHUB_REPOSITORY" --pattern "$proof_name" --dir .data
           node scripts/pages-evidence.ts ".data/$proof_name"
           npm ci --prefix .governance
           node .governance/scripts/release/verify-development-evidence.mjs \

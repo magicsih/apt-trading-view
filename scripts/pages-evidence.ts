@@ -1,6 +1,8 @@
 import { execFile } from 'node:child_process';
-import { readFile, writeFile } from 'node:fs/promises';
+import { writeFile } from 'node:fs/promises';
+import { basename } from 'node:path';
 import { promisify } from 'node:util';
+import { githubReleases, readDraftEvidence } from '../src/lib/github-archive.ts';
 
 const execute = promisify(execFile);
 const repository = process.env.GITHUB_REPOSITORY;
@@ -40,7 +42,10 @@ function usable(run: Run) {
 
 try {
   if (!repository || !sha || !evidencePath) throw new Error('GitHub Pages 검수 대상이 비어 있습니다.');
-  const evidence = JSON.parse(await readFile(evidencePath, 'utf8'));
+  const api = githubReleases(repository, process.env.GH_TOKEN ?? '');
+  const bytes = await readDraftEvidence(api, basename(evidencePath));
+  if (!bytes) throw new Error('현재 공개 후보의 승인된 웹 검수 근거가 없습니다.');
+  const evidence = JSON.parse(Buffer.from(bytes).toString('utf8'));
   if (evidence.repository !== repository || evidence.sourceSha !== sha || evidence.target !== 'web' ||
     evidence.runs?.length !== 1 || evidence.runs[0].executor !== 'ci' || evidence.runs[0].kind !== 'web-browser') {
     throw new Error('승인된 웹 검수 근거의 후보 또는 실행 범위가 다릅니다.');

@@ -77,6 +77,14 @@ export function githubReleases(repository: string, token: string, request: typeo
   };
 }
 
+export async function readDraftEvidence(api: ReturnType<typeof githubReleases>, name: string) {
+  const archives = (await api.releases()).filter(({ draft, tag_name }) => draft && tag_name === 'development-evidence');
+  if (archives.length > 1) throw new Error('개발 검수 보관소가 여러 개 있습니다.');
+  if (!archives.length) return null;
+  const asset = (await api.assets(archives[0])).find((item) => item.state === 'uploaded' && item.name === name);
+  return asset ? await api.download(asset) : null;
+}
+
 export function githubMarketStore(api: ReturnType<typeof githubReleases>, execution: string): ArchiveStore {
   if (!/^\d+\.\d+$/.test(execution)) throw new Error('GitHub Actions 실행 번호가 필요합니다.');
   async function monthRelease(month: string, create = false) {
