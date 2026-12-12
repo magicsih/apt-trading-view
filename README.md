@@ -51,3 +51,10 @@ python tests/browser.py
 ### 서울 전월세, 청약과 공용관리비
 
 [수집 범위와 검증 기준](docs/design/housing-data/design.md)을 참고하세요. Pages 워크플로의 수집 단계에 정의된 네 가지 추가 Secrets를 등록합니다. 최초 수집은 full, 저장 자료 재배포는 deploy를 사용합니다. 월별 apt-housing 초안에 압축 데이터와 SHA-256 지문을 기록하며, 공용관리비는 매일 최대 250개 단지·월을 순차 조회합니다. 자료가 없는 단지는 0원으로 집계하지 않습니다.
+
+실데이터 로컬 빌드에는 매매 스냅숏 외에 주거 데이터도 필요합니다. 저장소 초안을 읽을 권한이 있는 계정으로 아래 명령을 사용하면 수집 API를 다시 호출하지 않고 공개 빌드용 데이터를 복원할 수 있습니다.
+
+```sh
+GITHUB_REPOSITORY=magicsih/apt-trading-view GITHUB_SHA="$(git rev-parse HEAD)" \
+  GH_TOKEN="$(gh auth token)" APT_PAGES_MODE=deploy node scripts/market-archive.ts
+```

@@ -40,7 +40,7 @@ async function parallel<T, R>(jobs: T[], work: (job: T) => Promise<R>, limit = 4
   for (const w of workers) if (w.status === 'rejected') throw w.reason;
   return result;
 }
-async function seoul(service: string, filter = '') {
+export async function seoul(service: string, filter = '') {
   const base =
     'http://openapi.seoul.go.kr:8088/' +
     encodeURIComponent(auth('APT_RENT_PRICE_API_KEY')) +
@@ -52,9 +52,10 @@ async function seoul(service: string, filter = '') {
   do {
     const obj = await request(base + (rows.length + 1) + '/' + (rows.length + 1000) + '/' + filter);
     const page = obj[service];
-    if (!rows.length && obj.RESULT?.CODE === 'INFO-200') return [];
+    const status = page?.RESULT?.CODE ?? obj.RESULT?.CODE;
+    if (!rows.length && status === 'INFO-200') return [];
     if (
-      page?.RESULT?.CODE !== 'INFO-000' ||
+      status !== 'INFO-000' || !page ||
       !Array.isArray(page.row) ||
       !Number.isSafeInteger(page.list_total_count)
     )
@@ -181,6 +182,10 @@ const categories: Record<string, string> = {
   DisasterPreventionCost: '재해예방비',
   ConsignManageFee: '위탁관리 수수료',
 };
+export function feeDue(day: string, previous: string | undefined, failed: boolean) {
+  return !previous || Date.parse(day) - Date.parse(previous) >= (failed ? 1 : 7) * 86400000;
+}
+
 export async function fees(day: string, old: FeeArchive, limit = 250) {
   const key = auth('DATA_GO_KR_AptCmnuseManageCostService_AUTH');
   const buildings = (await seoul('OpenAptInfo')).filter(
@@ -190,12 +195,13 @@ export async function fees(day: string, old: FeeArchive, limit = 250) {
   const budget = { left: 4800 };
   const months = monthsEnding(day.slice(0, 7), 15).slice(0, -2).reverse();
   const attempts = { ...old.attempts };
+  const failed = new Set(old.failed ?? []);
   const completed = new Set(old.costs.map((c) => c.month + c.code));
   const jobs = months
     .flatMap((month) => buildings.map((r) => ({ month, r, id: month + r.APT_CD })))
     .filter(
       ({ id }) =>
-        !completed.has(id) && (!attempts[id] || Date.parse(day) - Date.parse(attempts[id]) >= 7 * 86400000),
+        !completed.has(id) && feeDue(day, attempts[id], failed.has(id)),
     );
   const left = Math.max(0, limit - Object.values(attempts).filter((d) => d === day).length);
   const batch = jobs.slice(0, left);
@@ -205,6 +211,7 @@ export async function fees(day: string, old: FeeArchive, limit = 250) {
     async ({ month, r, id }): Promise<Cost | null> => {
       const code = String(r.APT_CD);
       attempts[id] = day;
+      failed.delete(id);
       const params = new URLSearchParams({
         serviceKey: key,
         kaptCode: code,
@@ -235,6 +242,7 @@ export async function fees(day: string, old: FeeArchive, limit = 250) {
           items[label] = (numbers as number[]).reduce((a, b) => a + b, 0);
         }
       } catch {
+        failed.add(id);
         errors++;
         return null;
       }
@@ -260,5 +268,5 @@ export async function fees(day: string, old: FeeArchive, limit = 250) {
   if (errors) console.warn('::warning::관리비 조회 실패 단지 ' + errors);
   if (!fresh.length && (!old.costs.length || (errors === batch.length && errors > 0)))
     throw Error('관리비 수집 실패');
-  return { costs: [...old.costs, ...fresh], attempts };
+  return { costs: [...old.costs, ...fresh], attempts, failed: [...failed] };
 }

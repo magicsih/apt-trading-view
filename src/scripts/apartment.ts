@@ -150,7 +150,6 @@ readFilters();
 render();
 areaInput.disabled = false;
 select<HTMLFieldSetElement>('periods').disabled = false;
-share.hidden = false;
 monthsLabel.hidden = false;
 readout.hidden = false;
 areaInput.addEventListener('change', () => {
@@ -166,19 +165,4 @@ for (const button of rangeButtons) button.addEventListener('click', () => {
 monthInput.addEventListener('change', () => chooseMonth(monthInput.value));
 more.addEventListener('click', () => { visibleRows += limit; renderTable(); });
 window.addEventListener('hashchange', () => { readFilters(); render(); });
-share.addEventListener('click', async () => {
-  saveFilters();
-  const status = select('share-status');
-  const url = select<HTMLInputElement>('share-url');
-  status.hidden = false;
-  try {
-    await navigator.clipboard.writeText(location.href);
-    status.textContent = '이 전용면적과 기간을 담은 주소를 복사했습니다.';
-    url.hidden = true;
-  } catch {
-    status.textContent = '아래 주소를 복사해 공유할 수 있습니다.';
-    url.hidden = false;
-    url.value = location.href;
-    url.select();
-  }
-});
+share.addEventListener('click', saveFilters, { capture: true });

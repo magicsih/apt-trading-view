@@ -75,6 +75,7 @@ export type Cost = {
 export type FeeArchive = {
   costs: Cost[];
   attempts: Record<string, string>;
+  failed?: string[];
 };
 export const compactName = (name: string) =>
   name

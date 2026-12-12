@@ -288,6 +288,8 @@ def verify(browser, base, viewport, live, screenshots, site_url, comments):
     expect(page.get_by_role("heading", level=1)).to_contain_text("공용관리비")
     assert page.evaluate("document.documentElement.scrollWidth === innerWidth")
     page.goto(canonical.replace(site_url, base) if live else f"{base}/apt/11710-rental/")
+    page.get_by_role("button", name="링크 복사").click()
+    expect(page.locator("[data-share-status]")).to_contain_text("복사")
     for kind in ["전세", "월세"]:
         page.locator(f'[data-tab="{kind}"]').click()
         expect(page.locator(f'[data-panel="{kind}"] tbody tr').first).to_be_visible()

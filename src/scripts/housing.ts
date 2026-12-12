@@ -121,3 +121,21 @@ for (const tab of root.querySelectorAll<HTMLButtonElement>('[data-tab]'))
 for (const input of root.querySelectorAll('select'))
   input.onchange = () => void display(input.closest('section')!);
 if (!sales) activate(root.querySelector<HTMLElement>('[data-tab]')!.dataset.tab!);
+
+const share = document.querySelector<HTMLButtonElement>('[data-share]')!;
+share.hidden = false;
+share.addEventListener('click', async () => {
+  const status = document.querySelector<HTMLElement>('[data-share-status]')!;
+  const url = document.querySelector<HTMLInputElement>('[data-share-url]')!;
+  status.hidden = false;
+  try {
+    await navigator.clipboard.writeText(location.href);
+    status.textContent = sales && !sales.hidden ? '이 전용면적과 기간을 담은 주소를 복사했습니다.' : '단지 주소를 복사했습니다.';
+    url.hidden = true;
+  } catch {
+    status.textContent = '아래 주소를 복사해 공유할 수 있습니다.';
+    url.hidden = false;
+    url.value = location.href;
+    url.select();
+  }
+});
