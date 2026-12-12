@@ -55,6 +55,8 @@ python tests/browser.py
 실데이터 로컬 빌드에는 매매 스냅숏 외에 주거 데이터도 필요합니다. 저장소 초안을 읽을 권한이 있는 계정으로 아래 명령을 사용하면 수집 API를 다시 호출하지 않고 공개 빌드용 데이터를 복원할 수 있습니다.
 
 ```sh
-GITHUB_REPOSITORY=magicsih/apt-trading-view GITHUB_SHA="$(git rev-parse HEAD)" \
+GITHUB_RUN_ID=0 GITHUB_RUN_ATTEMPT=1 GITHUB_REPOSITORY=magicsih/apt-trading-view GITHUB_SHA="$(git rev-parse HEAD)" \
   GH_TOKEN="$(gh auth token)" APT_PAGES_MODE=deploy node scripts/market-archive.ts
 ```
+
+gh 로그인과 기존 월별 관측 기록이 필요합니다. 매매 관측 기록이 아직 없을 때는 GITHUB_SHA에 승인된 초기 매매 스냅숏의 커밋 SHA를 지정합니다.
