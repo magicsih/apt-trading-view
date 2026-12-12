@@ -7,7 +7,7 @@ export interface SearchEntry {
 }
 
 const compact = (value: string) => value.normalize('NFKC').toLocaleLowerCase('ko').replace(/[^\p{L}\p{N}]/gu, '');
-const genericWords = new Set(['서울', '서울시', '서울특별시', '아파트', '매매', '실거래가']);
+const genericWords = new Set(['서울', '서울시', '서울특별시', '아파트', '매매', '매매가', '매매아파트', '실거래', '실거래가']);
 
 export function searchApartments(entries: readonly SearchEntry[], query: string) {
   const words = query.normalize('NFKC').trim().replace(/(\d)\s*-\s*(?=\d)/g, '$1-')

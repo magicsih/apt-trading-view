@@ -127,7 +127,7 @@ def verify(browser, base, viewport, live, screenshots, site_url, comments):
     if screenshots:
         page.screenshot(path=screenshots / f"home-{viewport['width']}.png", full_page=True)
 
-    search = page.get_by_role("searchbox", name="단지명 또는 법정동")
+    search = page.get_by_role("searchbox", name="단지명, 법정동 또는 지번")
     search.fill("서울 아파트 실거래가")
     expect(page.get_by_role("status")).to_have_text("단지명이나 동 이름, 지번을 입력해 주세요.")
     search.fill("완전히없는단지")

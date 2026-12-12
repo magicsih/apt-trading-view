@@ -19,6 +19,8 @@ test('단지 이름, 띄어쓰기, 지역명과 지번을 검색하고 이름이
   assert.deepEqual(searchApartments(entries, '서울 송파구 헬리오시티아파트 실거래가')?.map(({ id }) => id), ['11710-a', '11710-c', '11710-b']);
   assert.deepEqual(searchApartments(entries, '가락동 913-1')?.map(({ id }) => id), ['11710-c']);
   assert.equal(searchApartments(entries, '서울시 아파트 실거래가'), null);
+  assert.equal(searchApartments(entries, '서울 아파트 실거래'), null);
+  assert.equal(searchApartments(entries, '서울 매매아파트'), null);
 });
 
 test('지번 913은 169-13이나 913-1과 섞이지 않고 번지 표기와 산 지번을 허용한다', () => {
