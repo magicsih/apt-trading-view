@@ -3,12 +3,10 @@ import Base from '../../layouts/Base.astro';
 import ApartmentRankingTable from '../../components/ApartmentRankingTable.astro';
 import { catalog, snapshot } from '../../lib/catalog.ts';
 import { rankApartments } from '../../lib/apartment-rankings.ts';
-import { maturePeriods } from '../../lib/insights.ts';
-import { seoulDay } from '../../lib/market.ts';
+import { periods } from '../../lib/insight-data.ts';
 import { sitePath } from '../../lib/site-path.ts';
 import '../../styles/insights.css';
 
-const periods = maturePeriods(seoulDay(snapshot.collectedAt));
 const { priceMonths, bands, volume } = rankApartments(snapshot.partitions.flatMap(({ rows }) => rows), periods);
 const apartments = new Map(catalog.apartments.map((apartment) => [apartment.id, apartment]));
 const topRanks = (scores: { id: string; value: number; rank: number; sample?: number }[]) =>

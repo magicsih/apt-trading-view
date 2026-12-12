@@ -2,7 +2,7 @@
 ---
 <div id="search" class="search">
   <label for="apt-search">단지명 또는 법정동</label>
-  <div class="search-input"><span aria-hidden="true" class="magnifier"></span><input id="apt-search" type="search" placeholder="아파트 이름이나 동 이름을 입력하세요" autocomplete="off" aria-controls="search-results" /></div>
+  <div class="search-input"><span aria-hidden="true" class="magnifier"></span><input id="apt-search" type="search" placeholder="아파트 이름, 동 이름, 지번" autocomplete="off" aria-controls="search-results" /></div>
   <p id="search-status" class="search-status" role="status"></p>
   <ul id="search-results" class="search-results" hidden></ul>
   <noscript><p>아래 지역별 목록에서 단지를 찾을 수 있습니다.</p></noscript>
@@ -34,6 +34,10 @@
       try {
         const matches = searchApartments(await loadIndex(), input);
         if (current !== request) return;
+        if (matches === null) {
+          status!.textContent = '단지명이나 동 이름, 지번을 입력해 주세요.';
+          return;
+        }
         status!.textContent = matches.length ? `${matches.length.toLocaleString('ko-KR')}개 단지${matches.length > 12 ? ' 중 처음 12개' : ''}` : '일치하는 단지가 없습니다.';
         for (const entry of matches.slice(0, 12)) {
           const li = document.createElement('li');

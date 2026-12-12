@@ -17,7 +17,7 @@ export function searchApartments(entries: readonly SearchEntry[], query: string)
       lot: /^(산?\d+(?:-\d+)?)(?:번지)?$/.exec(word)?.[1],
     })).filter(({ text }) => text && !genericWords.has(text))
     .map(({ text, lot }) => ({ text: text.replace(/아파트$/, ''), lot }));
-  if (!words.length) return [];
+  if (!words.length) return null;
   const phrase = words.map(({ text }) => text).join('');
   return entries.flatMap((entry) => {
     const name = compact(entry.name).replace(/아파트$/, '');
