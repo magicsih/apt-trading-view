@@ -29,7 +29,7 @@ const dateRange = (months: string[]) => `${months[0]}~${months.at(-1)}`;
 
     <section class="insight-block" id="volume" aria-labelledby="volume-heading">
       <h2 id="volume-heading">거래가 많은 단지</h2>
-      <ApartmentRankingTable heading="계약 건수 순위" description={`${dateRange(periods.recent)} 전용면적 전체의 계약 건수`}
+      <ApartmentRankingTable heading="계약 건수 순위" description={`${dateRange(periods.recent)} 전용면적 전체의 계약 건수입니다. 계약일이 같아도 신고된 계약은 한 건씩 셉니다.`}
         rows={topRanks(volume)} unit="건" open />
     </section>
 
