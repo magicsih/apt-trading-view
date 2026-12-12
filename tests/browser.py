@@ -111,6 +111,9 @@ def verify(browser, base, viewport, live, screenshots, site_url, comments):
     expect(page.locator("#districts li")).to_have_count(25)
     home_market = page.get_by_role("region", name="서울 아파트 시장 한눈에 보기")
     expect(home_market.locator(".home-activity li")).to_have_count(12)
+    expect(home_market.get_by_role("link", name="단지별 3.3㎡당 가격과 거래량 순위 보기")).to_have_attribute(
+        "href", urlsplit(base).path + "/insights/apartments/"
+    )
     expect(home_market.get_by_role("link", name="자치구 순위 보기")).to_have_attribute("href", urlsplit(base).path + "/insights/#district-ranking")
     expect(page.locator('script[src="https://www.googletagmanager.com/gtm.js?id=GTM-NRT3QJ8Z"]')).to_have_count(1 if live else 0)
     if live:
@@ -123,7 +126,7 @@ def verify(browser, base, viewport, live, screenshots, site_url, comments):
     search = page.get_by_role("searchbox", name="단지명 또는 법정동")
     search.fill("완전히없는단지")
     expect(page.get_by_role("status")).to_have_text("일치하는 단지가 없습니다.")
-    search.fill("헬리오시티" if live else "예시 송파구")
+    search.fill("서울 송파구 헬리오 시티 아파트 실거래가" if live else "서울 예시 송파구 아파트 실거래가")
     result = page.locator("#search-results a").first
     expect(result).to_contain_text("송파구")
     search.press("ArrowDown")
@@ -203,10 +206,17 @@ def verify(browser, base, viewport, live, screenshots, site_url, comments):
     expect(other.get_by_label("전용면적", exact=True)).to_have_value(default_area)
     expect(other.get_by_role("button", name="3년")).to_have_attribute("aria-pressed", "true")
 
-    nojs = browser.new_context(java_script_enabled=False).new_page()
+    nojs = browser.new_context(java_script_enabled=False, viewport=viewport).new_page()
     nojs.goto(page.url.split("#")[0])
     expect(nojs.locator("tbody tr").first).to_be_visible()
     expect(nojs.get_by_role("heading", name="매매 계약 내역")).to_be_visible()
+    expect(nojs.get_by_role("table", name="면적별 최근 실거래가")).to_contain_text("3.3㎡당")
+    assert nojs.evaluate("document.documentElement.scrollWidth === innerWidth")
+    crumbs = json.loads(nojs.locator('script[type="application/ld+json"]').text_content())
+    assert crumbs["@type"] == "BreadcrumbList"
+    assert [crumb["position"] for crumb in crumbs["itemListElement"]] == [1, 2, 3, 4]
+    assert crumbs["itemListElement"][-1]["item"] == canonical
+    assert crumbs["itemListElement"][-2]["name"] in nojs.title()
     if live:
         expect(nojs.locator('meta[name="robots"]')).to_have_count(0)
     else:
@@ -219,7 +229,20 @@ def verify(browser, base, viewport, live, screenshots, site_url, comments):
     assert len(sitemap) > 26 if live else len(sitemap) == 0
     assert (f"Sitemap: {site_url}/sitemap.xml" if live else "Disallow: /") in robots
     if live:
-        assert f"{site_url}/insights/" in ElementTree.tostring(sitemap, encoding="unicode")
+        sitemap_urls = {url.text for url in sitemap.iter("{http://www.sitemaps.org/schemas/sitemap/0.9}loc")}
+        assert {f"{site_url}/insights/", f"{site_url}/insights/apartments/", canonical} <= sitemap_urls
+    nojs.goto(f"{base}/insights/apartments/")
+    expect(nojs.get_by_role("heading", level=1)).to_have_text("서울 아파트 단지 순위")
+    expect(nojs.locator(".apartment-ranking")).to_have_count(7)
+    expect(nojs.locator("#volume .ranking-place").first).to_have_text("1위")
+    if live:
+        expect(nojs.locator("#unit-price .ranking-value strong").first).to_contain_text("만원")
+    price_band = nojs.get_by_text("59㎡대 가격 순위", exact=True)
+    price_band.click()
+    expect(nojs.locator("#unit-price .apartment-ranking").nth(1)).to_have_attribute("open", "")
+    assert nojs.evaluate("document.documentElement.scrollWidth === innerWidth")
+    nojs.locator("#volume .ranking-rows a").first.click()
+    expect(nojs.locator("[data-apartment]")).to_be_visible()
     verify_insights(context, base, live)
     assert not errors, errors
     nojs.context.close()

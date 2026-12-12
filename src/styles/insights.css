@@ -48,6 +48,7 @@
 .home-activity li > span[aria-hidden] { display: block; width: 100%; border-radius: 4px 4px 0 0; background: var(--blue); }
 .home-activity li.provisional > span[aria-hidden] { background: #789abd; }
 .home-activity-range { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 4px 10px; color: var(--muted); font-size: .8rem; }
+.home-market .home-apartment-ranking { margin-top: 12px; }
 .ranking-chart { border: 1px solid var(--line); border-radius: 9px; padding: 9px 12px; }
 .ranking-chart > p { font-size: .86rem; }
 .ranking-rows { padding: 0; margin: 6px 0 3px; }

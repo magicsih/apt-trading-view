@@ -31,7 +31,7 @@ const activityRows = districtActivity.map((row) => ({
     <nav class="breadcrumbs" aria-label="현재 위치"><a href={sitePath('/')}>서울</a><span aria-hidden="true">/</span><span>거래 통계</span></nav>
     <div class="insight-heading">
       <div><h1>서울 아파트 거래 흐름</h1><p>같은 면적의 가격은 어떻게 달라졌는지, 어디에서 거래됐는지 확인하세요.</p></div>
-      <a class="button" href={sitePath('/insights/budget/')}>예산으로 단지 찾기</a>
+      <div class="insight-navigation"><a class="button" href={sitePath('/insights/apartments/')}>단지 순위</a><a class="button" href={sitePath('/insights/budget/')}>예산으로 단지 찾기</a></div>
     </div>
 
     <section class="insight-block" aria-labelledby="volume-heading">
@@ -120,6 +120,9 @@ const activityRows = districtActivity.map((row) => ({
     </section>
   </div>
 </Base>
+<style>
+  .insight-navigation { display: flex; flex-wrap: wrap; gap: 8px; }
+</style>
 <script>
   const controls = document.querySelector<HTMLFieldSetElement>('[data-band-controls]');
   if (controls) {

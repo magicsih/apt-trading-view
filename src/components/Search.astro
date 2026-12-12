@@ -9,25 +9,22 @@
 </div>
 <script>
   import { sitePath } from '../lib/site-path.ts';
-  type Result = { id: string; name: string; district: string; neighborhood: string; lot: string };
+  import { searchApartments, type SearchEntry } from '../lib/apartment-search.ts';
   const node = document.querySelector<HTMLInputElement>('#apt-search');
   const results = document.querySelector<HTMLUListElement>('#search-results');
   const status = document.querySelector<HTMLElement>('#search-status');
-  const normalize = (s: string) => s.normalize('NFC').toLocaleLowerCase('ko');
-  let index: Promise<(Result & { terms: string })[]> | undefined;
+  let index: Promise<SearchEntry[]> | undefined;
   function loadIndex() {
     index ??= fetch(sitePath('/search-index.json')).then((response) => {
       if (!response.ok) throw new Error('검색 목록 오류');
-      return response.json() as Promise<Result[]>;
-    }).then((entries) => entries.map((entry) => ({ ...entry,
-      terms: normalize(`${entry.district} ${entry.neighborhood} ${entry.name} ${entry.lot}`).replace(/\s+/g, ''),
-    }))).catch((error) => { index = undefined; throw error; });
+      return response.json() as Promise<SearchEntry[]>;
+    }).catch((error) => { index = undefined; throw error; });
     return index;
   }
   if (node && results && status) {
     let request = 0;
     async function update() {
-      const input = normalize(node!.value).trim();
+      const input = node!.value.trim();
       const current = ++request;
       results!.replaceChildren();
       results!.hidden = true;
@@ -35,8 +32,7 @@
       if (!input) return;
       status!.textContent = '단지를 찾는 중입니다.';
       try {
-        const words = input.split(/\s+/);
-        const matches = (await loadIndex()).filter((entry) => words.every((word) => entry.terms.includes(word)));
+        const matches = searchApartments(await loadIndex(), input);
         if (current !== request) return;
         status!.textContent = matches.length ? `${matches.length.toLocaleString('ko-KR')}개 단지${matches.length > 12 ? ' 중 처음 12개' : ''}` : '일치하는 단지가 없습니다.';
         for (const entry of matches.slice(0, 12)) {

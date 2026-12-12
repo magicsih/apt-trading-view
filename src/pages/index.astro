@@ -65,6 +65,7 @@ const peak = Math.max(1, ...volumes.monthly.map(({ count }) => count));
         </ul>
         <div class="home-activity-range"><span>{volumes.monthly[0].month}</span><span>{volumes.monthly.at(-1)?.month} · 옅은 막대는 잠정</span></div>
       </div>
+      <p class="home-apartment-ranking"><a class="text-link" href={sitePath('/insights/apartments/')}>단지별 3.3㎡당 가격과 거래량 순위 보기</a></p>
     </section>
     <section id="districts" class="districts">
       <div class="section-heading"><h2>지역별 단지 찾기</h2><p>서울 25개 구 · {catalog.apartments.length.toLocaleString('ko-KR')}개 단지</p></div>

@@ -19,4 +19,5 @@ function loadSnapshot(): Snapshot {
 export const snapshot = loadSnapshot();
 validateSnapshot(snapshot, process.env.APT_LIVE === '1');
 export const catalog = buildCatalog(snapshot);
+export const neighborhoodApartments = Map.groupBy(catalog.apartments, ({ district, neighborhood }) => `${district}:${neighborhood}`);
 export const isPublic = process.env.APT_LIVE === '1';

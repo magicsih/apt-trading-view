@@ -18,7 +18,7 @@ export function maturePeriods(day: string) {
 
 export const isInBand = (trade: Pick<Trade, 'area'>, band: AreaBand) => Math.floor(Number(trade.area)) === band;
 export const percentChange = (value: number, base: number) => base ? ((value - base) / base) * 100 : null;
-const median = (values: number[]) => (values[Math.floor(values.length / 2)] + values[Math.floor((values.length - 1) / 2)]) / 2;
+export const median = (values: number[]) => (values[Math.floor(values.length / 2)] + values[Math.floor((values.length - 1) / 2)]) / 2;
 
 export function annualMarket(trades: readonly Trade[], observedDay: string, matureThrough: string) {
   const byMonth = Map.groupBy(trades.filter((trade) => !trade.cancelled), ({ date }) => date.slice(0, 7));
@@ -65,7 +65,7 @@ function describe(values: number[]) {
   };
 }
 
-export function compareArea(trades: readonly Trade[], periods: ReturnType<typeof maturePeriods>, band: AreaBand, minimum = 10) {
+export function compareMatchedAreas(trades: readonly Trade[], periods: ReturnType<typeof maturePeriods>, band: AreaBand) {
   const recent: number[] = [];
   const prior: number[] = [];
   const areas = new Map<string, { id: string; recent: number[]; prior: number[] }>();
@@ -91,14 +91,22 @@ export function compareArea(trades: readonly Trade[], periods: ReturnType<typeof
     changes.push(change);
     apartments.set(group.id, changes);
   }
-  const changes = [...apartments.values()].map((values) => median(values.sort(byPrice))).sort(byPrice);
+  const apartmentChanges = [...apartments].map(([id, values]) => ({
+    id, value: median(values.sort(byPrice)), sample: values.length,
+  }));
+  return { recent, prior, candidates: candidates.size, apartmentChanges };
+}
+
+export function compareArea(trades: readonly Trade[], periods: ReturnType<typeof maturePeriods>, band: AreaBand, minimum = 10) {
+  const { recent, prior, candidates, apartmentChanges } = compareMatchedAreas(trades, periods, band);
+  const changes = apartmentChanges.map(({ value }) => value).sort(byPrice);
   const matched = changes.length;
   const direction = matched >= minimum ? changes.reduce((counts, value) => {
     counts[value >= 1 ? 'up' : value <= -1 ? 'down' : 'flat']++;
     return counts;
   }, { up: 0, flat: 0, down: 0 }) : null;
   return {
-    recent: describe(recent), prior: describe(prior), candidates: candidates.size, matched,
+    recent: describe(recent), prior: describe(prior), candidates, matched,
     change: matched && matched >= minimum ? median(changes) : null, direction,
   };
 }

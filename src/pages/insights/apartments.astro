@@ -1,0 +1,46 @@
+---
+import Base from '../../layouts/Base.astro';
+import ApartmentRankingTable from '../../components/ApartmentRankingTable.astro';
+import { catalog, snapshot } from '../../lib/catalog.ts';
+import { rankApartments } from '../../lib/apartment-rankings.ts';
+import { maturePeriods } from '../../lib/insights.ts';
+import { seoulDay } from '../../lib/market.ts';
+import { sitePath } from '../../lib/site-path.ts';
+import '../../styles/insights.css';
+
+const periods = maturePeriods(seoulDay(snapshot.collectedAt));
+const { priceMonths, bands, volume } = rankApartments(snapshot.partitions.flatMap(({ rows }) => rows), periods);
+const apartments = new Map(catalog.apartments.map((apartment) => [apartment.id, apartment]));
+const topRanks = (scores: { id: string; value: number; rank: number; sample?: number }[]) =>
+  scores.filter(({ rank }) => rank <= 15).map(({ id, ...score }) => ({ ...score, apartment: apartments.get(id)! }));
+const dateRange = (months: string[]) => `${months[0]}~${months.at(-1)}`;
+---
+<Base title="서울 아파트 단지 순위" description="서울 아파트 단지별 평당 실거래가, 매매 거래 건수와 같은 전용면적의 가격 상승·하락 순위를 비교하세요.">
+  <div class="wrap insights">
+    <nav class="breadcrumbs" aria-label="현재 위치"><a href={sitePath('/')}>서울</a><span aria-hidden="true">/</span><a href={sitePath('/insights/')}>거래 통계</a><span aria-hidden="true">/</span><span aria-current="page">단지 순위</span></nav>
+    <div class="insight-heading"><div><h1>서울 아파트 단지 순위</h1><p>유효한 매매 계약을 기준으로 집계합니다. 표시 값이 같으면 공동 순위이며, 15위까지 볼 수 있습니다.</p></div></div>
+
+    <section class="insight-block" id="unit-price" aria-labelledby="unit-price-heading">
+      <h2 id="unit-price-heading">3.3㎡당 실거래가</h2>
+      <p>{dateRange(priceMonths)} 유효 계약이 3건 이상인 단지의 중위값입니다. 계약마다 거래금액을 전용면적으로 나누고 3.3을 곱했습니다.</p>
+      {bands.map(({ band, unitPrice }, index) => <ApartmentRankingTable heading={`${band}㎡대 가격 순위`}
+        description={`전용 ${band}㎡ 이상 ${band + 1}㎡ 미만`} rows={topRanks(unitPrice)} unit="만원" open={index === 0} />)}
+    </section>
+
+    <section class="insight-block" id="volume" aria-labelledby="volume-heading">
+      <h2 id="volume-heading">거래가 많은 단지</h2>
+      <ApartmentRankingTable heading="계약 건수 순위" description={`${dateRange(periods.recent)} 전용면적 전체의 계약 건수`}
+        rows={topRanks(volume)} unit="건" open />
+    </section>
+
+    <section class="insight-block" id="price-change" aria-labelledby="price-change-heading">
+      <h2 id="price-change-heading">가격이 오르거나 내린 단지</h2>
+      <p>{dateRange(periods.prior)}와 {dateRange(periods.recent)}에 같은 단지·같은 전용면적 거래가 각각 3건 이상인 경우만 비교합니다. 비교 면적이 여러 개면 면적별 변화율의 중위값을 사용합니다.</p>
+      {bands.flatMap(({ band, risers, fallers }) => [
+        <ApartmentRankingTable heading={`${band}㎡대 상승 순위`} description="가격이 많이 오른 단지부터 표시합니다." rows={topRanks(risers)} unit="%" />,
+        <ApartmentRankingTable heading={`${band}㎡대 하락 순위`} description="가격이 많이 내린 단지부터 표시합니다." rows={topRanks(fallers)} unit="%" />,
+      ])}
+    </section>
+    <p class="data-note">신고 기간 30일이 지난 월을 기준으로 집계하며, 해제 계약은 제외합니다.</p>
+  </div>
+</Base>
