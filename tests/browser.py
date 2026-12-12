@@ -5,7 +5,7 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from threading import Thread
-from urllib.parse import parse_qs, urlsplit
+from urllib.parse import parse_qs, urljoin, urlsplit
 from xml.etree import ElementTree
 
 from playwright.sync_api import TimeoutError as BrowserTimeout, expect, sync_playwright
@@ -99,6 +99,9 @@ def verify(browser, base, viewport, live, screenshots, site_url, comments):
         url = urlsplit(route.request.url)
         if url.path == "/jread":
             comment_requests.append(parse_qs(url.query))
+            if len(comment_requests) == 1:
+                route.abort()
+                return
             route.fulfill(content_type="application/javascript", body="document.querySelector('#HCB_comment_box').textContent = '댓글 양식 준비';")
         else:
             route.fulfill(content_type="text/css", body="")
@@ -107,6 +110,7 @@ def verify(browser, base, viewport, live, screenshots, site_url, comments):
     errors = []
     page.on("pageerror", lambda error: errors.append(str(error)))
     page.goto(base)
+    assert not comment_requests
     expect(page.get_by_role("heading", level=1)).to_contain_text("서울 아파트")
     expect(page.locator("#districts li")).to_have_count(25)
     home_market = page.get_by_role("region", name="서울 아파트 시장 한눈에 보기")
@@ -138,12 +142,17 @@ def verify(browser, base, viewport, live, screenshots, site_url, comments):
     assert canonical == urlsplit(site_url)._replace(path=urlsplit(page.url).path).geturl()
     comment_box = page.get_by_role("region", name="단지 댓글")
     expect(comment_box).to_have_count(1 if comments else 0)
-    assert not comment_requests
     if comments:
-        comment_box.get_by_role("button", name="댓글 보기").click()
+        if comment_box.evaluate("(panel) => panel.getBoundingClientRect().top > innerHeight + 256"):
+            assert not comment_requests
+        comment_box.scroll_into_view_if_needed()
+        expect(comment_box.get_by_role("status")).to_contain_text("댓글을 불러오지 못했습니다.")
+        retry = comment_box.get_by_role("button", name="다시 시도")
+        retry.click()
         expect(comment_box.get_by_text("댓글 양식 준비")).to_be_visible()
-        assert len(comment_requests) == 1
-        thread = comment_requests[0]["page"][0]
+        expect(retry).to_be_hidden()
+        assert len(comment_requests) == 2 and comment_requests[0]["page"] == comment_requests[1]["page"]
+        thread = comment_requests[1]["page"][0]
         apartment_path = urlsplit(page.url).path.split("/apt/")[-1]
         assert thread == f"https://apt.seorilabs.com/apt/{apartment_path}", thread
         options = int(comment_requests[0]["opts"][0])
@@ -156,6 +165,21 @@ def verify(browser, base, viewport, live, screenshots, site_url, comments):
             }"""
         ) == ["닉네임 (선택)", "이 단지에 대한 의견을 남겨 주세요", "사진 추가", "등록"]
     details = json.loads(page.locator("[data-apartment-data]").text_content())
+    icon = page.locator('link[rel="icon"]')
+    expect(icon).to_have_attribute("href", urlsplit(base).path + "/favicon.png")
+    expect(icon).to_have_attribute("sizes", "48x48")
+    icon_url = urljoin(page.url, icon.get_attribute("href"))
+    icon_response = context.request.get(icon_url)
+    assert icon_response.ok and icon_response.headers["content-type"] == "image/png"
+    assert page.evaluate(
+        """async (url) => {
+            const icon = new Image();
+            icon.src = url;
+            await icon.decode();
+            return [icon.naturalWidth, icon.naturalHeight];
+        }""",
+        icon_url,
+    ) == [48, 48]
     default_area = details["defaultArea"]
     expect(page.get_by_label("전용면적", exact=True)).to_have_value(default_area)
     if screenshots:
