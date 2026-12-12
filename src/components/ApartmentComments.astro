@@ -26,6 +26,7 @@ const thread = new URL(`/apt/${apartmentId}/`, 'https://apt.seorilabs.com').href
     const box = comments.querySelector<HTMLElement>('#HCB_comment_box')!;
     const host = 'https://www.htmlcommentbox.com';
     const showDate = 4;
+    const showFieldPlaceholders = 256;
     const allowReplies = 16384;
     button.addEventListener('click', () => {
       button.disabled = true;
@@ -33,19 +34,31 @@ const thread = new URL(`/apt/${apartmentId}/`, 'https://apt.seorilabs.com').href
       const labels = {
         PAGE: comments.dataset.thread!,
         comments_header: '댓글',
-        name_label: '닉네임',
+        name_label: '닉네임 (선택)',
         content_label: '이 단지에 대한 의견을 남겨 주세요',
         submit: '등록',
+        add_image: '사진 추가',
+        admin_link: '관리자 로그인',
+        logout_link: '로그아웃',
         no_comments_msg: '아직 댓글이 없습니다.',
         anonymous: '익명',
+        mod_label: '(관리자)',
         add: '댓글 작성',
         again: '댓글 더 쓰기',
         reply: '답글',
         flag: '신고',
+        are_you_sure: '이 댓글을 신고하시겠습니까?',
         like: '좋아요',
         msg_thankyou: '댓글을 등록했습니다.',
+        msg_approval: '관리자 확인 후 댓글이 표시됩니다.',
         msg_approval_required: '관리자 확인 후 댓글이 표시됩니다.',
+        err_bad_html: '댓글에 사용할 수 없는 태그가 포함되어 있습니다.',
+        err_too_frequent: '잠시 후 다시 등록해 주세요.',
         err_comment_empty: '댓글 내용을 입력해 주세요.',
+        err_denied: '댓글을 등록할 수 없습니다.',
+        err_unknown: '댓글을 등록하지 못했습니다. 다시 시도해 주세요.',
+        err_spam: '스팸으로 분류되어 댓글을 등록할 수 없습니다.',
+        err_blocked: '게시판 정책에 따라 댓글을 등록할 수 없습니다.',
         RELATIVE_DATES: false,
       };
       Object.assign(window, { hcb_user: labels });
@@ -58,7 +71,7 @@ const thread = new URL(`/apt/${apartmentId}/`, 'https://apt.seorilabs.com').href
       }
       const url = new URL('/jread', host);
       url.search = new URLSearchParams({
-        page: labels.PAGE, mod: comments.dataset.moderator!, opts: String(showDate | allowReplies),
+        page: labels.PAGE, mod: comments.dataset.moderator!, opts: String(showDate | showFieldPlaceholders | allowReplies),
         num: '10', ts: String(Date.now()),
       }).toString();
       const script = document.createElement('script');

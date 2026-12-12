@@ -146,7 +146,15 @@ def verify(browser, base, viewport, live, screenshots, site_url, comments):
         thread = comment_requests[0]["page"][0]
         apartment_path = urlsplit(page.url).path.split("/apt/")[-1]
         assert thread == f"https://apt.seorilabs.com/apt/{apartment_path}", thread
-        assert int(comment_requests[0]["opts"][0]) & (512 | 4096) == 0
+        options = int(comment_requests[0]["opts"][0])
+        assert options & 256, "댓글 양식의 한국어 입력 안내가 꺼져 있습니다."
+        assert options & (512 | 4096) == 0
+        assert page.evaluate(
+            """() => {
+                const { name_label, content_label, add_image, submit } = window.hcb_user;
+                return [name_label, content_label, add_image, submit];
+            }"""
+        ) == ["닉네임 (선택)", "이 단지에 대한 의견을 남겨 주세요", "사진 추가", "등록"]
     details = json.loads(page.locator("[data-apartment-data]").text_content())
     default_area = details["defaultArea"]
     expect(page.get_by_label("전용면적", exact=True)).to_have_value(default_area)
