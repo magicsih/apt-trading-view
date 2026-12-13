@@ -1,0 +1,17 @@
+---
+import Base from '../layouts/Base.astro';
+import {sitePath} from '../lib/site-path.ts';
+---
+<Base title="문의와 데이터 정정 요청" description="서울 아파트 차트의 거래 내역 오류, 단지 연결 문제, 댓글 신고와 개인정보 문의를 서리랩스 운영팀에 보내는 방법입니다.">
+<article class="wrap policy">
+<a href={sitePath('/about/')}>서비스 소개</a><h1>문의와 정정 요청</h1>
+<section class="feature"><h2>서리랩스 운영팀</h2>
+<p>문의 유형을 제목에 적어 이메일로 보내 주세요. 답변이 필요하면 회신을 받을 수 있는 주소를 사용해 주세요.</p>
+<a href="mailto:cs@seorilabs.com?subject=서울%20아파트%20차트%20문의">cs@seorilabs.com</a></section>
+<section><h2>실거래가나 단지 정보가 다른 경우</h2>
+<p>페이지 주소와 단지명, 전용면적, 계약일, 어떤 값이 다른지 알려 주세요. 예를 들어 “전용 84.97㎡의 같은 계약이 두 번 보입니다”와 같이 적으면 대조에 도움이 됩니다.</p>
+<p>운영팀이 원자료와 표시 내용을 대조합니다. 신고 원본의 변경은 해당 자료를 관리하는 기관에서만 처리할 수 있습니다.</p></section>
+<section><h2>댓글 신고와 개인정보 요청</h2>
+<p>단지 페이지 주소와 댓글 작성 시각을 알려 주세요. 개인정보 열람, 정정, 삭제 또는 처리 정지를 원하는 경우 해당 항목과 요청 사항만 적어 주세요. 신분증, 계약서, 연락처, 상세 동·호수는 보내지 마세요.</p>
+<a href={sitePath('/privacy/')}>개인정보처리방침 및 브라우저 설정</a></section>
+</article></Base>

@@ -1,4 +1,5 @@
 ---
+import ManualAd from '../../components/ManualAd.astro';
 import {townFor,areaLink} from '../../lib/discovery.ts';
 import {areaDetail} from '../../lib/search.ts';
 import { sitePath } from '../../lib/site-path.ts';
@@ -119,6 +120,7 @@ const breadcrumbs = JSON.stringify({
       <h2>이 단지의 온비드 공매</h2>
       {forApt.get(apartment.id)!.map(({item,bid})=><a class="notice-row" href={urlFor(item)}><strong>{item.id} · {item.area}㎡</strong><span>{bid?phase(bid):item.status} · 상세 보기</span></a>)}
     </section>}
+    <ManualAd placement="APARTMENT" trades={apartment.count} />
     <ApartmentComments apartmentId={apartment.id} />
     {related.length > 0 && <section class="trade-card related-apartments" aria-labelledby="related-heading">
       <h2 id="related-heading">{neighborhood} 다른 아파트</h2>

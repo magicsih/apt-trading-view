@@ -1,4 +1,5 @@
 ---
+import ManualAd from '../../components/ManualAd.astro';
 import Base from '../../layouts/Base.astro';
 import ApartmentRankingTable from '../../components/ApartmentRankingTable.astro';
 import { catalog, snapshot } from '../../lib/catalog.ts';
@@ -25,6 +26,7 @@ const dateRange = (months: string[]) => `${months[0]}~${months.at(-1)}`;
         description={`전용 ${band}㎡ 이상 ${band + 1}㎡ 미만`} rows={topRanks(unitPrice)} unit="만원" open={index === 0} />)}
     </section>
 
+    <ManualAd placement="RANKING" />
     <section class="insight-block" id="volume" aria-labelledby="volume-heading">
       <h2 id="volume-heading">거래가 많은 단지</h2>
       <ApartmentRankingTable heading="계약 건수 순위" description={`${dateRange(periods.recent)} 전용면적 전체의 계약 건수입니다. 계약일이 같아도 신고된 계약은 한 건씩 셉니다.`}

@@ -19,8 +19,11 @@ const thread = new URL(`/apt/${apartmentId}/`, 'https://apt.seorilabs.com').href
   [data-comment-status]:empty { margin: 0; }
 </style>
 <script>
+  import {choice} from '../lib/preferences.ts';
   const comments = document.querySelector<HTMLElement>('[data-apartment-comments]');
-  if (comments) {
+  if (comments && choice('comments')==='deny') {
+    comments.querySelector('p')!.textContent='댓글 자동 불러오기가 꺼져 있습니다. 하단의 개인정보처리방침 및 쿠키 설정에서 켤 수 있습니다.';
+  } else if (comments) {
     const retry = comments.querySelector<HTMLButtonElement>('[data-retry-comments]')!;
     const status = comments.querySelector<HTMLElement>('[data-comment-status]')!;
     const box = comments.querySelector<HTMLElement>('#HCB_comment_box')!;

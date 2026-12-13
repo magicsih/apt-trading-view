@@ -130,7 +130,16 @@ def verify(browser, base, viewport, live, screenshots, site_url, comments):
     touch = viewport["width"] < 640
     context = browser.new_context(viewport=viewport, locale="ko-KR", has_touch=touch, is_mobile=touch)
     context.set_default_timeout(8000)
-    context.route("https://www.googletagmanager.com/**", lambda route: route.fulfill(content_type="application/javascript", body=""))
+    analytics_requests = []
+    def track(route):
+        analytics_requests.append(route.request.url)
+        route.fulfill(content_type="application/javascript", body="")
+    context.route("https://www.googletagmanager.com/**", track)
+    ads = []
+    def block_ads(route):
+        ads.append(route.request.url)
+        route.abort()
+    context.route("https://pagead2.googlesyndication.com/**", block_ads)
     comment_requests = []
     def mock_comments(route):
         url = urlsplit(route.request.url)
@@ -147,7 +156,37 @@ def verify(browser, base, viewport, live, screenshots, site_url, comments):
     errors = []
     page.on("pageerror", lambda error: errors.append(str(error)))
     page.goto(base)
-    assert not comment_requests
+    assert not comment_requests and not analytics_requests and not ads
+    expect(page.locator('meta[name="google-adsense-account"]')).to_have_count(1 if live else 0)
+    expect(page.locator(".manual-ad,ins.adsbygoogle")).to_have_count(0)
+    if live:
+        seller = page.request.get(f"{base}/ads.txt").text().split(", ")[1]
+        assert page.locator('meta[name="google-adsense-account"]').get_attribute("content")=="ca-"+seller
+        assert page.evaluate("window.dataLayer[0][1] === 'default' && Object.values(window.dataLayer[0][2]).every(v=>v==='denied')")
+        page.locator('[data-answer="deny"]').click()
+        page.reload()
+        expect(page.locator('[data-analytics-notice]')).to_be_hidden()
+        assert not analytics_requests
+    for section in ["서비스 소개", "출처와 계산 방법", "문의와 정정 요청", "개인정보처리방침 및 쿠키 설정"]:
+        page.get_by_role("navigation",name="사이트 안내").get_by_role("link",name=section).click()
+        expect(page.locator("main h1")).to_be_visible()
+        assert page.evaluate("document.documentElement.scrollWidth === innerWidth")
+        assert not analytics_requests and not ads
+    form = page.locator("[data-preferences]")
+    form.locator("input[name=analytics]").check()
+    form.get_by_role("button",name="설정 저장").click()
+    expect(form.locator("output")).to_contain_text("저장했습니다")
+    if live:
+        expect(page.locator('script[src*="googletagmanager.com/gtm.js"]')).to_have_count(1)
+        form.locator("input[name=analytics]").uncheck()
+        with page.expect_navigation():
+            form.get_by_role("button",name="설정 저장").click()
+        assert len(analytics_requests)==1
+        expect(page.locator('script[src*="googletagmanager.com/gtm.js"]')).to_have_count(0)
+        page.evaluate("localStorage.removeItem('apt.analytics.v1')")
+    page.goto(base)
+    if live:
+        page.locator('[data-answer="allow"]').click()
     expect(page.get_by_role("heading", level=1)).to_contain_text("서울 아파트")
     expect(page.locator("#districts li")).to_have_count(25)
     home_market = page.get_by_role("region", name="서울 아파트 시장 한눈에 보기")
@@ -160,6 +199,11 @@ def verify(browser, base, viewport, live, screenshots, site_url, comments):
     expect(page.locator('script[src="https://www.googletagmanager.com/gtm.js?id=GTM-NRT3QJ8Z"]')).to_have_count(1 if live else 0)
     if live:
         assert page.evaluate("window.dataLayer.some(entry => entry.event === 'gtm.js')")
+        assert page.evaluate("window.dataLayer[1][2]") == {"analytics_storage": "granted"}
+        assert page.evaluate("window.dataLayer[0][2]") == {
+            "analytics_storage": "denied", "ad_storage": "denied",
+            "ad_user_data": "denied", "ad_personalization": "denied",
+        }
     expect(page.locator(".demo")).to_have_count(0 if live else 1)
     assert page.evaluate("document.documentElement.scrollWidth === innerWidth"), "홈에 가로 넘침"
     if screenshots:
@@ -342,6 +386,19 @@ def verify(browser, base, viewport, live, screenshots, site_url, comments):
     assert nojs.evaluate("document.documentElement.scrollWidth === innerWidth")
     share = nojs.locator('meta[property="og:image"]').get_attribute("content")
     assert share.startswith(site_url+"/apt/") and page.request.get(share.replace(site_url,base)).status==200
+    assert not ads
+    if comments:
+        settings = context.new_page()
+        settings.goto(f"{base}/privacy/")
+        settings.locator("input[name=comments]").uncheck()
+        settings.get_by_role("button",name="설정 저장").click()
+        expect(settings.locator("output")).to_contain_text("저장했습니다")
+        before = len(comment_requests)
+        settings.goto(canonical.replace(site_url, base))
+        expect(settings.locator("[data-apartment-comments]")).to_contain_text("자동 불러오기가 꺼져")
+        settings.locator("[data-apartment-comments]").scroll_into_view_if_needed()
+        assert not settings.locator('script[src*="htmlcommentbox"]').count() and len(comment_requests)==before
+        settings.close()
     verify_insights(context, base, live)
     page.goto(base)
     page.get_by_role("link", name="공매 지도와 낙찰 결과 보기").click()
