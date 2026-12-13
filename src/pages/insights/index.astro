@@ -5,12 +5,11 @@ import Base from '../../layouts/Base.astro';
 import DistrictRankChart from '../../components/DistrictRankChart.astro';
 import '../../styles/insights.css';
 import { annual, comparisons, districtActivity, districtActivityChange, districtPriceRanks, observations, periods, volumes } from '../../lib/insight-data.ts';
-import { percentChange } from '../../lib/insights.ts';
+import { percentChange, formatPercent as pct } from '../../lib/insights.ts';
 import { DISTRICTS } from '../../lib/market.ts';
 
 const count = (value: number) => value.toLocaleString('ko-KR');
 const won = (value: number | null) => value === null ? '–' : `${(value / 10000).toLocaleString('ko-KR', { maximumFractionDigits: 2 })}억원`;
-const pct = (value: number | null) => value === null ? '표본 부족' : `${value > 0 ? '+' : ''}${value.toFixed(1)}%`;
 const change = percentChange(volumes.recent, volumes.prior);
 const comparison = change === null ? '직전 3개월에 확인된 계약이 없어 증감률을 표시할 수 없습니다.'
   : `${interval(periods.recent)} 계약은 직전 3개월보다 ${change === 0 ? '같은 수준이었습니다' : `${Math.abs(change).toFixed(1)}% ${change > 0 ? '늘었습니다' : '줄었습니다'}`}.`;

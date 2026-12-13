@@ -2,7 +2,7 @@
 import shapes from '../lib/seoul-gu.json';
 import { DISTRICTS, districtCodes, formatPrice, type District } from '../lib/market.ts';
 import { comparisons, districtActivity, activity } from '../lib/insight-data.ts';
-import { percentChange } from '../lib/insights.ts';
+import { percentChange, formatPercent as pct } from '../lib/insights.ts';
 import { rankDistricts } from '../lib/rankings.ts';
 import { scales, mapIndex, validateShapes, type Metric } from '../lib/district-map.ts';
 import { sitePath } from '../lib/site-path.ts';
@@ -10,7 +10,6 @@ import '../styles/district-map.css';
 
 const { period } = Astro.props;
 validateShapes(shapes);
-const pct = (n: number) => (n > 0 ? '+' : '') + n.toFixed(1) + '%';
 const count = (n: number) => n.toLocaleString('ko-KR') + '건';
 const won = (v: number) => formatPrice(v) + '원';
 function view(metric: Metric, rows: {code:District; value:number|null; detail:string}[]) {

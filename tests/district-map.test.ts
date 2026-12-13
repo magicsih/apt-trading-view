@@ -1,3 +1,4 @@
+import { formatPercent } from '../src/lib/insights.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { mapIndex, validateShapes, scales } from '../src/lib/district-map.ts';
@@ -18,4 +19,8 @@ test('자료 없음과 0을 구분하고 동률은 같은 색으로 표시한다
   assert.deepEqual([-5,-1,-0.9,0,0.9,1,5].map(v=>mapIndex('change',v)),[0,1,2,2,2,3,4]);
   assert.equal(mapIndex('price',100000),2);
   assert.equal(mapIndex('price',99999),1);
+});
+
+test('표와 지도에서 반올림한 0에는 부호를 붙이지 않는다', () => {
+  assert.deepEqual([-0.04, -0, 0.04, 0.12, null].map(formatPercent), ['0.0%', '0.0%', '0.0%', '+0.1%', '표본 부족']);
 });
