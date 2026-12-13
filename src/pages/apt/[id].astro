@@ -1,4 +1,6 @@
 ---
+import {townFor,areaLink} from '../../lib/discovery.ts';
+import {areaDetail} from '../../lib/search.ts';
 import { sitePath } from '../../lib/site-path.ts';
 import { forApt, urlFor, phase } from '../../lib/auction-data.ts';
 import Housing from '../../components/Housing.astro';
@@ -28,7 +30,7 @@ const latest = current?.trades[0];
 const data = JSON.stringify({ areas, endMonth: catalog.month, defaultArea }).replaceAll('<', '\\u003c');
 const description = latest ? `${address} ${name} 아파트 매매 실거래가. 전용 ${defaultArea}㎡ 최근 계약은 ${latest.date} ${formatPrice(latest.price)}원입니다. 면적별 최근 실거래가와 3.3㎡당 금액을 확인하세요.` : `${address} ${name} 전월세 실거래가와 임대면적별 계약 내역`;
 const districtPath = sitePath(`/seoul/${district}/`);
-const neighborhoodPath = `${districtPath}#${encodeURIComponent(neighborhood)}`;
+const neighborhoodPath = townFor(apartment)?.url ?? `${districtPath}#${encodeURIComponent(neighborhood)}`;
 const crumbs = [
   { name: '서울', path: sitePath('/') },
   { name: districtName, path: districtPath },
@@ -104,12 +106,12 @@ const breadcrumbs = JSON.stringify({
       <header class="table-heading"><div><h2 id="area-trades-heading">면적별 최근 실거래가</h2><p>전용면적별 마지막 유효 계약의 거래금액과 <span class="unit-price-label">3.3㎡당 금액</span></p></div></header>
       <table aria-labelledby="area-trades-heading">
         <thead><tr><th scope="col">전용면적</th><th scope="col">계약일</th><th scope="col">거래금액</th><th scope="col">3.3㎡당</th></tr></thead>
-        <tbody>{areas.map(({ area, trades: [last] }) => <tr>
-          <th scope="row">{area}㎡</th>
+        <tbody>{areas.map(({ area, trades }) => {const last=trades[0];return <tr>
+          <th scope="row">{areaDetail(trades.length)?<a class="guide-link" href={areaLink(apartment,area)}>{area}㎡</a>:area+"㎡"}</th>
           <td><time datetime={last.date} aria-label={last.date}><span class="date-full">{last.date}</span><span class="date-compact">{last.date.slice(2).replaceAll('-', '.')}</span></time></td>
           <td>{formatPrice(last.price)}원</td>
           <td>{Math.round(pricePer33(last.price, area)).toLocaleString('ko-KR')}만원</td>
-        </tr>)}</tbody>
+        </tr>})}</tbody>
       </table>
     </section>
     </div>}

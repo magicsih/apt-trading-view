@@ -1,3 +1,4 @@
+import {searchAssets} from "./search-assets.ts";
 import { spawnSync } from 'node:child_process';
 import { readdirSync, statSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -6,6 +7,7 @@ const check = spawnSync(process.execPath, [resolve('node_modules/astro/bin/astro
 if (check.error) throw check.error;
 if (check.status !== 0) process.exit(check.status ?? 1);
 
+await searchAssets();
 const files = readdirSync('dist', { recursive: true, withFileTypes: true }).filter((file) => file.isFile());
 let bytes = 0;
 for (const file of files) {

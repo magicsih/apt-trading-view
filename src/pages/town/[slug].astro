@@ -1,0 +1,79 @@
+---
+import { comparisons } from '../../lib/discovery.ts';
+import Base from '../../layouts/Base.astro';
+import { DISTRICTS } from '../../lib/market.ts';
+import { sitePath } from '../../lib/site-path.ts';
+import { marketStats } from '../../lib/search.ts';
+import { towns, scores, aptLink, period, price } from '../../lib/discovery.ts';
+export function getStaticPaths() {
+  return towns.map((t) => ({ params: { slug: t.slug }, props: t }));
+}
+const { name, all, district } = Astro.props;
+const gu = DISTRICTS[district],
+  title = gu + ' ' + name + ' 아파트 실거래가';
+const { groups, units } = scores(all);
+const stats = marketStats(groups.flatMap((g) => g.rows));
+const counts = new Map(
+  all.map((a) => [a.id, groups.filter((g) => g.a.id === a.id).reduce((n, g) => n + g.rows.length, 0)]),
+);
+---
+
+<Base
+  title={title}
+  description={`${period} ${gu} ${name} 아파트 매매 ${stats.count}건과 3.3㎡당 가격 순위, ${all.length}개 단지의 면적별 실거래와 전월세 내역을 살펴보세요.`}
+>
+  <article class="wrap discover">
+    <a href={sitePath(`/seoul/${district}/`)}>{gu} 아파트 전체</a>
+    <h1>{title}</h1>
+    <p>{period} · 계약일 기준</p>
+    <section class="lead">
+      <div>
+        매매 계약<strong>{stats.count}건</strong>
+      </div>
+      <div>
+        매매 중위가<strong>{price(stats.price)}</strong>
+      </div>
+      <p>모든 면적을 포함합니다. 면적 구성이 다른 단지는 아래의 3.3㎡당 가격과 함께 비교하세요.</p>
+    </section>
+    <div class="guide-links">
+      {comparisons
+        .filter((c) => c.t.slug === Astro.props.slug)
+        .map((c) => (
+          <a href={c.url}>
+            {c.pair[0].a.name} vs {c.pair[1].a.name} · {c.band}㎡대
+          </a>
+        ))}
+    </div>
+    {units.length > 0 && (
+      <section>
+        <h2>{name} 평당가 순위</h2>
+        <p>매매 3건 이상인 단지의 거래별 전용 3.3㎡당 금액 중위가</p>
+        {units.map(({ a, value, count }, i) => (
+          <div class="data-row">
+            <a href={aptLink(a)}>
+              {i + 1}. {a.name}
+            </a>
+            <span>{count}건</span>
+            <b>{value.toLocaleString('ko-KR')}만원</b>
+            <i class="meter" style={{ width: (value * 100) / units[0].value + '%' }}></i>
+          </div>
+        ))}
+      </section>
+    )}
+    <section>
+      <h2>단지별 매매와 전월세</h2>
+      {all.map((a) => (
+        <div class="data-row">
+          <a href={aptLink(a)}>
+            {a.name}
+            <small>
+              {name} {a.lot}
+            </small>
+          </a>
+          <b>매매 {counts.get(a.id)}건</b>
+        </div>
+      ))}
+    </section>
+    <a href={sitePath(`/rankings/${district}/`)}>{gu} 가격과 거래량 순위 보기</a>
+  </article>
+</Base>

@@ -1,0 +1,42 @@
+---
+import Base from '../../../layouts/Base.astro';
+import { archives } from '../../../lib/archives.ts';
+import { urlFor, money, phase } from '../../../lib/auction-data.ts';
+import { dateOf } from '../../../lib/onbid.ts';
+import { sitePath } from '../../../lib/site-path.ts';
+export function getStaticPaths() {
+  return archives.map((g) => ({ params: { id: g.id }, props: g }));
+}
+const { title, rows } = Astro.props;
+const name = title + ' 아파트 공매와 낙찰 결과';
+---
+
+<Base
+  title={name}
+  description={`서울 ${title} 온비드 아파트 공매 물건 ${rows.length}개의 입찰 일정, 최저입찰가와 개찰 이력을 확인하세요.`}
+>
+  <article class="wrap discover">
+    <a href={sitePath('/auctions/')}>서울 공매 지도와 전체 기록</a>
+    <h1>{name}</h1>
+    <p>
+      {rows.length}개 물건 · 예정 또는 진행 중인 입찰은 마감일과 최저입찰가를, 개찰된 물건은 해당 기간 마지막
+      개찰일과 낙찰가를 표시합니다.
+    </p>
+    <section>
+      <h2>물건별 입찰 및 개찰 내역</h2>
+      {rows.map(({ item, bid }) => (
+        <div class="data-row">
+          <a href={urlFor(item)}>
+            {item.name}
+            <small>{item.id}</small>
+          </a>
+          <span>{dateOf(item.end)}</span>
+          <b>
+            {item === bid ? phase(item) : item.status}
+            <small>{item === bid ? money(item.minimum) : item.price ? money(item.price) : ''}</small>
+          </b>
+        </div>
+      ))}
+    </section>
+  </article>
+</Base>

@@ -41,6 +41,7 @@ def verify_insights(context, base, live):
     expect(page.get_by_role("heading", name="서울 아파트 거래 흐름")).to_be_visible()
     chart = page.locator("#district-map")
     expect(chart.locator("[data-gu]")).to_have_count(25)
+    page.wait_for_function("""() => !!document.querySelector('[data-gu="11710"]')?.onkeydown""")
     chart.locator('[data-gu="11710"]').press("Enter")
     expect(chart.locator("[data-title]")).to_contain_text("송파구 · 84㎡대")
     expect(chart.locator("[data-visit]")).to_have_attribute("href", urlsplit(base).path + "/seoul/11710/")
@@ -295,10 +296,19 @@ def verify(browser, base, viewport, live, screenshots, site_url, comments):
     assert page.request.get(f"{base}/apt/unknown/").status == 404
     robots = page.request.get(f"{base}/robots.txt").text()
     sitemap = ElementTree.fromstring(page.request.get(f"{base}/sitemap.xml").text())
-    assert len(sitemap) > 26 if live else len(sitemap) == 0
+    assert len(sitemap) >= 9 if live else len(sitemap) == 0
     assert (f"Sitemap: {site_url}/sitemap.xml" if live else "Disallow: /") in robots
     if live:
-        sitemap_urls = {url.text for url in sitemap.iter("{http://www.sitemaps.org/schemas/sitemap/0.9}loc")}
+        ns = "{http://www.sitemaps.org/schemas/sitemap/0.9}"
+        sitemap_urls = set()
+        for url in sitemap.iter(ns+"loc"):
+            assert url.text.startswith(site_url+"/sitemap-")
+            group = ElementTree.fromstring(page.request.get(url.text.replace(site_url, base)).text())
+            for row in group:
+                link = row.findtext(ns+"loc")
+                assert row.findtext(ns+"lastmod") and link not in sitemap_urls
+                sitemap_urls.add(link)
+        assert len(sitemap_urls)>12000
         assert {f"{site_url}/insights/", f"{site_url}/insights/apartments/", canonical} <= sitemap_urls
     nojs.goto(f"{base}/insights/apartments/")
     expect(nojs.get_by_role("heading", level=1)).to_have_text("서울 아파트 단지 순위")
@@ -312,11 +322,32 @@ def verify(browser, base, viewport, live, screenshots, site_url, comments):
     assert nojs.evaluate("document.documentElement.scrollWidth === innerWidth")
     nojs.locator("#volume .ranking-rows a").first.click()
     expect(nojs.locator("[data-apartment]")).to_be_visible()
+    nojs.goto(f"{base}/auctions/")
+    nojs.locator("#archive a").last.click()
+    nojs.locator(".discover .data-row a").first.click()
+    expect(nojs.locator("[data-original]")).to_be_visible()
+    nojs.goto(f"{base}/seoul/11110/")
+    nojs.locator(".neighborhood .guide-link").first.click()
+    expect(nojs.locator(".discover h1")).to_contain_text("실거래가")
+    assert nojs.evaluate("document.documentElement.scrollWidth === innerWidth")
+    nojs.locator('a[href*="/rankings/"]').first.click()
+    expect(nojs.locator(".discover h1")).to_contain_text("가격 순위")
+    assert nojs.evaluate("document.documentElement.scrollWidth === innerWidth")
+    nojs.goto(f"{base}/insights/")
+    nojs.locator('a[href*="/reports/"]').first.click()
+    expect(nojs.locator(".discover .data-row")).to_have_count(25)
+    nojs.goto(canonical.replace(site_url, base))
+    nojs.locator(".area-trade-summary a").first.click()
+    expect(nojs.locator(".discover h1")).to_contain_text("㎡ 실거래가")
+    assert nojs.evaluate("document.documentElement.scrollWidth === innerWidth")
+    share = nojs.locator('meta[property="og:image"]').get_attribute("content")
+    assert share.startswith(site_url+"/apt/") and page.request.get(share.replace(site_url,base)).status==200
     verify_insights(context, base, live)
     page.goto(base)
     page.get_by_role("link", name="공매 지도와 낙찰 결과 보기").click()
     expect(page.locator("[data-area]")).to_have_count(25)
     expect(page.locator(".bid-bar")).to_have_count(12)
+    page.wait_for_function("""() => !!document.querySelector('[data-area="11710"]')?.onkeydown""")
     page.locator('[data-area="11710"]').press("Enter")
     expect(page.locator("#bid-area")).to_have_value("11710")
     page.locator("#bid-reset").click()

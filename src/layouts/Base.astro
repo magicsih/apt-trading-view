@@ -1,5 +1,6 @@
 ---
 import '../styles/site.css';
+import '../styles/discovery.css';
 import '../styles/housing.css';
 import { sitePath } from '../lib/site-path.ts';
 import { snapshot, isPublic } from '../lib/catalog.ts';
@@ -9,6 +10,13 @@ const { title, description, noindex = false } = Astro.props;
 const brand = '서울 아파트 차트';
 const pageTitle = title === brand ? title : `${title} | ${brand}`;
 const canonical = new URL(Astro.url.pathname, Astro.site);
+const path = Astro.url.pathname.slice(import.meta.env.BASE_URL.replace(/\/$/, '').length);
+const parent = path.startsWith('/auctions/') ? ['서울 아파트 공매','/auctions/'] :
+ path.startsWith('/subscriptions/') ? ['청약 일정','/subscriptions/'] :
+ path.startsWith('/reports/') ? ['거래 통계','/insights/'] : null;
+const crumbs = [ ['서울',sitePath('/')], ...(parent && parent[1]!==path ? [[parent[0],sitePath(parent[1] as `/${string}`)]] : []), [title,Astro.url.pathname]];
+const schema = JSON.stringify({'@context':'https://schema.org','@type':'BreadcrumbList', itemListElement:crumbs.map(([name,url],i)=>({'@type':'ListItem',position:i+1,name,item:new URL(url,Astro.site).href}))}).replaceAll('<','\\u003c');
+const image = new URL('share.jpg',canonical);
 const updated = new Intl.DateTimeFormat('ko-KR', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Seoul' }).format(new Date(snapshot.collectedAt));
 ---
 <!doctype html>
@@ -32,7 +40,11 @@ const updated = new Intl.DateTimeFormat('ko-KR', { dateStyle: 'medium', timeStyl
     <meta property="og:type" content="website" />
     <meta property="og:title" content={pageTitle} />
     <meta property="og:description" content={description} />
-    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={image}/>
+    <meta property="og:image:alt" content={title}/>
+    <meta name="twitter:card" content="summary_large_image"/>
+    {path!=='/' && !/^\/apt\/[^/]+\/$/.test(path) && <script type="application/ld+json" is:inline set:html={schema}></script>}
+    <meta property="og:url"  content={canonical} />
     {(!isPublic || noindex) && <meta name="robots" content="noindex, nofollow" />}
     {process.env.APT_NAVER_VERIFICATION && <meta name="naver-site-verification" content={process.env.APT_NAVER_VERIFICATION} />}
     {process.env.APT_GOOGLE_VERIFICATION && <meta name="google-site-verification" content={process.env.APT_GOOGLE_VERIFICATION} />}

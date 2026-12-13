@@ -1,4 +1,5 @@
 ---
+import {townFor} from '../../lib/discovery.ts';
 import {directory} from '../../lib/housing-data.ts';
 import { sitePath } from '../../lib/site-path.ts';
 import Base from '../../layouts/Base.astro';
@@ -16,9 +17,11 @@ const groups = Object.entries(Object.groupBy(apartments, (apt) => apt.neighborho
     <nav aria-label="현재 위치" class="breadcrumbs"><a href={sitePath('/')}>서울</a><span aria-hidden="true">/</span><span>{districtName}</span></nav>
     <h1>{districtName} 아파트 실거래가</h1>
     <p class="intro">매매 또는 전월세 실거래가가 확인된 {apartments.length.toLocaleString('ko-KR')}개 단지</p>
+    <div class="guide-links"><a href={sitePath(`/rankings/${district}/`)}>{districtName} 평당가와 전세가율 순위</a></div>
     {!apartments.length && <p>공개할 수 있는 매매 거래 내역이 없습니다.</p>}
     {groups.map(([neighborhood, items]) => <section class="neighborhood" id={neighborhood}>
       <h2>{neighborhood}</h2>
+      {items && townFor(items[0]) && <a class="guide-link" href={townFor(items[0])!.url}>{neighborhood} 매매 통계와 단지 비교</a>}
       <ul class="directory-list">{items?.map((apt) => <li><a href={sitePath(`/apt/${apt.id}/`)}>
         <strong>{apt.name}</strong><span>{apt.neighborhood} {apt.lot}</span><time datetime={apt.latest}>{apt.latest}</time>
       </a></li>)}</ul>
