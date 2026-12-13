@@ -53,6 +53,8 @@ jobs:
           APT_PAGES_MODE: ${{ github.event_name == 'schedule' && 'scheduled' || inputs.mode || 'deploy' }}
           APT_SITE_URL: ${{ steps.pages.outputs.base_url }}
           APT_CRON: ${{ github.event.schedule }}
+          DATA_GO_KR_RlstCltrList2_AUTH: ${{ secrets.DATA_GO_KR_RLSTCLTRLIST2_AUTH }}
+          DATA_GO_KR_CltrBidRsltList2_AUTH: ${{ secrets.DATA_GO_KR_CLTRBIDRSLTLIST2_AUTH }}
           APT_RENT_PRICE_API_KEY: ${{ secrets.APT_RENT_PRICE_API_KEY }}
           DATA_GO_KR_ApplyhomeInfoDetailSvc_AUTH: ${{ secrets.DATA_GO_KR_APPLYHOMEINFODETAILSVC_AUTH }}
           DATA_GO_KR_AptCmnuseManageCostService_AUTH: ${{ secrets.DATA_GO_KR_APTCMNUSEMANAGECOSTSERVICE_AUTH }}

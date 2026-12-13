@@ -1,0 +1,117 @@
+---
+import Base from '../../layouts/Base.astro';
+import { properties, months, money, percent, phase, updated } from '../../lib/auction-data.ts';
+import { moment } from '../../lib/onbid.ts';
+import { sitePath } from '../../lib/site-path.ts';
+import '../../styles/auctions.css';
+export function getStaticPaths() {
+  return properties.map((p) => ({ params: { id: p.item.id }, props: p }));
+}
+const { item: b, bid, records, apt, comparison, future } = Astro.props;
+const address = apt && !b.name.includes(apt.name) ? b.name + ' ' + apt.name : b.name;
+const title = address + ' 공매 ' + b.id;
+---
+
+<Base
+  title={title}
+  description={`${address} 온비드 아파트 공매. ${bid ? phase(b) + ' 최저입찰가 ' + money(b.minimum) : b.status + ' 결과'} 및 회차별 가격, 개찰 이력을 확인하세요.`}
+>
+  <article class="wrap housing auctions">
+    <a class="text-link" href={sitePath('/auctions/')}>
+      서울 공매 전체 보기
+    </a>
+    <h1>{address}</h1>
+    <p>
+      온비드 물건번호 {b.id} · 건물면적 {b.area ? b.area + '㎡' : '미공개'}
+    </p>
+    <section class="box">
+      <h2>{bid ? phase(b) : '최근 개찰 · ' + b.status}</h2>
+      <p>{bid ? moment(b.start) + ' ~ ' + moment(b.end) : moment(b.end) + ' 개찰'}</p>
+      <div class="auction-summary">
+        <div>
+          감정가<strong>{money(b.appraisal)}</strong>
+        </div>
+        <div>
+          최저입찰가<strong>{money(b.minimum)}</strong>
+        </div>
+        <div>
+          {bid ? '유찰 횟수' : '낙찰가'}
+          <strong>{bid ? b.failures + '회' : money(b.price)}</strong>
+        </div>
+      </div>
+      {b.limited && <p>지분, 일괄 매각 또는 특수 조건 가능성이 있어 일반 매매와 비교하지 않습니다.</p>}
+      <p>실제 입찰 가능 여부, 지분과 권리관계, 점유 상태, 매각 조건은 온비드 공고에서 확인하세요.</p>
+      <a class="button" data-original href={b.url} target="_blank" rel="noopener noreferrer">
+        온비드 원문 확인 ↗
+      </a>
+    </section>
+    {bid && (
+      <section class="box">
+        <h2>같은 단지 매매와 비교</h2>
+        {comparison ? (
+          <>
+            <p>
+              {months[0]} ~ {months.at(-1)} · 유사 면적 {comparison.count}건
+            </p>
+            <p class="highlight">매매 중위가 {money(comparison.price)}</p>
+            <p>
+              최저입찰가가 매매 중위가보다{' '}
+              {comparison.gap === 0
+                ? '같은 수준입니다.'
+                : percent(Math.abs(comparison.gap)) + (comparison.gap > 0 ? ' 낮습니다.' : ' 높습니다.')}
+            </p>
+          </>
+        ) : (
+          <p>가격 비교 조건을 충족하지 않아 차이를 표시하지 않습니다.</p>
+        )}
+        <small>
+          같은 구와 법정동, 지번에 단지명이 하나이며(공백·괄호 제외) 건물면적과 전용면적 차이가 0.001㎡ 미만인
+          신고 시차를 고려한 12개월 거래 3건 이상을 비교합니다. 면적 산정 기준이 다를 수 있으며 최저입찰가는
+          낙찰가와 다릅니다.
+        </small>
+        {apt && (
+          <div>
+            <a class="text-link" data-related href={sitePath(`/apt/${apt.id}/`)}>
+              {apt.name} 실거래가 보기
+            </a>
+          </div>
+        )}
+      </section>
+    )}
+    {!bid && apt && (
+      <a class="text-link" href={sitePath(`/apt/${apt.id}/`)}>
+        {apt.name} 실거래가 보기
+      </a>
+    )}
+    {future.length > 0 && (
+      <details class="box">
+        <summary>후속 입찰 예정 {future.length}회</summary>
+        <p>선행 회차에서 낙찰되거나 일정이 바뀌면 진행되지 않을 수 있습니다.</p>
+        {future.map((f) => (
+          <a class="notice-row" href={f.url} rel="noopener noreferrer" target="_blank">
+            <strong>
+              {moment(f.start)} ~ {moment(f.end)}
+            </strong>
+            <span>최저 {money(f.minimum)} ↗</span>
+          </a>
+        ))}
+      </details>
+    )}
+    <section class="box">
+      <h2>개찰 이력 {records.length}회</h2>
+      {!records.length && <p>공개된 개찰 이력이 없습니다.</p>}
+      {records.map((r) => (
+        <a class="notice-row" href={r.url} target="_blank" rel="noopener noreferrer">
+          <strong>
+            {moment(r.end)} · {r.status} ↗
+          </strong>
+          <span>
+            최저 {money(r.minimum)} {r.price && ' · 낙찰 ' + money(r.price)}{' '}
+            {r.bidders !== null && ' · 유효 입찰 ' + r.bidders + '명'}
+          </span>
+        </a>
+      ))}
+    </section>
+    <small>한국자산관리공사 온비드 · {updated}</small>
+  </article>
+</Base>

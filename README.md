@@ -60,3 +60,9 @@ GITHUB_RUN_ID=0 GITHUB_RUN_ATTEMPT=1 GITHUB_REPOSITORY=magicsih/apt-trading-view
 ```
 
 gh 로그인과 기존 월별 관측 기록이 필요합니다. 매매 관측 기록이 아직 없을 때는 GITHUB_SHA에 승인된 초기 매매 스냅숏의 커밋 SHA를 지정합니다.
+
+### 서울 아파트 공매
+
+[온비드 부동산 물건목록](https://www.data.go.kr/data/15157207/openapi.do)과 [입찰결과목록](https://www.data.go.kr/data/15157252/openapi.do)을 사용합니다. 저장소 Secrets에 각각 DATA_GO_KR_RLSTCLTRLIST2_AUTH와 DATA_GO_KR_CLTRBIDRSLTLIST2_AUTH를 등록합니다. 기존 주거 데이터 초안에 openBids와 bidResults를 추가합니다. 목록은 청약과 같은 하루 세 번, 결과는 야간에 갱신합니다. 최초 및 full 수집은 2002년부터 연도별로 조회하고 야간에는 작년과 올해를 다시 조회합니다.
+
+서울 아파트 매각 중 수의계약 가능 목록은 진행·예정 물건에서 제외합니다. 물건관리번호별 가장 가까운 회차와 후속 회차를 구분하며 과거 결과는 공매조건번호까지 확인합니다. 월별 낙찰률은 낙찰과 유찰로 결론 난 회차를 분모로 계산합니다. 매매 비교는 구·법정동·지번이 일치하는 단지명이 하나이고(괄호와 공백 제외) 면적 차이가 0.001㎡ 미만인 거래가 3건 이상일 때만 표시합니다. 지분·일괄 조건이 확인되면 제외합니다. 표시되는 일정과 가격은 조회 시점 기준입니다.
