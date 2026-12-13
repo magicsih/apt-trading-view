@@ -1,3 +1,4 @@
+from contextlib import contextmanager
 import argparse
 import json
 from functools import partial
@@ -468,14 +469,20 @@ def main():
         args.screenshots.mkdir(parents=True, exist_ok=True)
     site_url = args.site_url.rstrip("/")
     site_path = urlsplit(site_url).path
+    with mounted_files(args.dir, site_path) as directory:
+        serve(directory, site_path, site_url, args)
+
+
+@contextmanager
+def mounted_files(dist, site_path):
     with TemporaryDirectory() as temp:
-        directory = args.dir
+        directory = dist
         if site_path:
             directory = Path(temp)
             mount = directory / site_path.lstrip("/")
             mount.parent.mkdir(parents=True, exist_ok=True)
-            mount.symlink_to(args.dir.resolve(), target_is_directory=True)
-        serve(directory, site_path, site_url, args)
+            mount.symlink_to(dist.resolve(), target_is_directory=True)
+        yield directory
 
 
 def serve(directory, site_path, site_url, args):

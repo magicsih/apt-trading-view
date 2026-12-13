@@ -1,22 +1,31 @@
 """Exercise the public build locally without sending traffic to advertisers."""
+import json
 import os
+import subprocess
+from urllib.parse import urlsplit
 from functools import partial
 from http.server import ThreadingHTTPServer
 from pathlib import Path
 from threading import Thread
 
-from browser import StaticFiles, expect, sync_playwright
+from browser import StaticFiles, expect, mounted_files, sync_playwright
 
 
 def paths():
-    samples = {}
-    for path in Path("dist/apt").glob("*/index.html"):
-        samples["APARTMENT" if "data-ad-template" in path.read_text() else "small"] = "/" + str(path.parent.relative_to("dist")) + "/"
-        if len(samples) == 2:
-            break
+    # Select by actual trade count, independently of the ad markup under test.
+    samples = json.loads(subprocess.check_output(["node", "--input-type=module", "-e", """
+        import { catalog } from './src/lib/catalog.ts';
+        const sorted = catalog.apartments.toSorted((a,b) => a.count-b.count || a.id.localeCompare(b.id));
+        console.log(JSON.stringify({
+            eligible: sorted.find(item => item.count >= 10)?.id,
+            excluded: sorted.findLast(item => item.count < 10)?.id
+        }));
+    """], text=True))
+    assert "eligible" in samples, "광고를 검사할 매매 10건 이상 단지가 없습니다."
+    small = f"/apt/{samples['excluded']}/" if "excluded" in samples else None
     report = max(Path("dist/reports").glob("*/index.html")).parent.name
     return {"HOME": "/", "RANKING": "/insights/apartments/", "REPORT": f"/reports/{report}/",
-            "APARTMENT": samples["APARTMENT"]}, samples["small"]
+            "APARTMENT": f"/apt/{samples['eligible']}/"}, small
 
 
 def verify(browser, base, width, pages, small):
@@ -65,6 +74,8 @@ def verify(browser, base, width, pages, small):
         assert not page.locator('script[src*="googletagmanager"]').count()
     settings = context.new_page()
     for excluded in (small, "/about/", "/privacy/"):
+        if excluded is None:
+            continue
         settings.goto(base + excluded)
         expect(settings.locator("template[data-ad-template], .manual-ad")).to_have_count(0)
     assert len(calls) == len(pages)
@@ -92,11 +103,16 @@ if __name__ == "__main__":
         assert 'name="ads"' not in Path("dist/privacy/index.html").read_text()
     else:
         pages, small = paths()
-        with ThreadingHTTPServer(("127.0.0.1", 0), partial(StaticFiles, directory="dist")) as server, sync_playwright() as pw:
+        site_path = urlsplit(os.getenv("APT_SITE_URL", "").rstrip("/")).path
+        with (
+            mounted_files(Path("dist"), site_path) as directory,
+            ThreadingHTTPServer(("127.0.0.1", 0), partial(StaticFiles, directory=directory)) as server,
+            sync_playwright() as pw,
+        ):
             Thread(target=server.serve_forever, daemon=True).start()
             try:
                 for kind, width in [(pw.chromium, 1440), (pw.webkit, 390)]:
                     with kind.launch() as browser:
-                        verify(browser, f"http://127.0.0.1:{server.server_port}", width, pages, small)
+                        verify(browser, f"http://127.0.0.1:{server.server_port}{site_path}", width, pages, small)
             finally:
                 server.shutdown()
