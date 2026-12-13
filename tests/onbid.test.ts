@@ -47,3 +47,27 @@ test('같은 지번의 괄호·공백 표기만 통합하고 다른 단지명과
   assert.equal(matchingApartments([a, { ...a, name: '다른 단지' }], 84.97).length, 0);
   assert.equal(matchingApartments([a], 84.91).length, 0);
 });
+
+import { pendingBids } from '../src/lib/onbid.ts';
+import { convert, openBids } from '../scripts/onbid.ts';
+test('후속 회차에서도 취소와 중지, 마감을 제외한다', () => {
+  const bid = normalize(row, false)!;
+  const schedule = ['취소', '입찰중지', '입찰마감', '입찰준비중'].map((status) => ({ ...bid, status }));
+  assert.deepEqual(pendingBids(schedule, '202612111000'), [bid]);
+  assert.throws(() => convert([row, row], false), /중복/);
+  assert.throws(() => convert([row, { ...row, cltrBidEndDt: null }], false), /범위/);
+});
+test('온비드의 빈 결과는 최초 페이지 03일 때만 허용한다', async (t) => {
+  const key = 'DATA_GO_KR_RlstCltrList2_AUTH';
+  const original = process.env[key];
+  process.env[key] = 'fixture';
+  t.after(() => {
+    if (original === undefined) delete process.env[key];
+    else process.env[key] = original;
+  });
+  const empty = { resultCode: '03' };
+  const reply = t.mock.method(globalThis, 'fetch', async () => Response.json({ result: empty }));
+  assert.deepEqual(await openBids(), []);
+  reply.mock.mockImplementation(async () => Response.json({ header: empty }));
+  assert.deepEqual(await openBids(), []);
+});

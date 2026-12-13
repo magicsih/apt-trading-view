@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
-import { matchingApartments } from './onbid.ts';
+import { matchingApartments, pendingBids } from './onbid.ts';
 import { snapshot, catalog } from './catalog.ts';
 import { type Bid, normalize, upcoming, koreaTime, dateOf, moment, outcome } from './onbid.ts';
 import { monthsEnding, type Apartment } from './market.ts';
@@ -70,10 +70,7 @@ function compare(b: Bid, aliases: Apartment[]) {
   return { price, count: trades.length, gap: (100 * (price - b.minimum)) / price };
 }
 const byId = Map.groupBy(history, (b) => b.id);
-const pending = Map.groupBy(
-  available.filter((b) => b.end > now),
-  (b) => b.id,
-);
+const pending = Map.groupBy(pendingBids(available, now), (b) => b.id);
 const open = new Map(current.map((b) => [b.id, b]));
 export const properties = [...new Set([...current, ...history].map((b) => b.id))].map((id) => {
   const records = byId.get(id) ?? [];

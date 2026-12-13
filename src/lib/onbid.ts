@@ -81,12 +81,13 @@ export function normalize(r: Row, result: boolean) {
   };
 }
 export type Bid = NonNullable<ReturnType<typeof normalize>>;
+export function pendingBids(rows: Bid[], now: string) {
+  return rows.filter((b) => b.end > now && !/마감|취소|중지|정지|유찰|낙찰/.test(b.status));
+}
 export function upcoming(rows: Bid[], now: string) {
   return [
     ...Map.groupBy(
-      rows
-        .filter((b) => b.end > now && !/마감|취소|중지|정지|유찰|낙찰/.test(b.status))
-        .sort((a, b) => a.end.localeCompare(b.end) || a.start.localeCompare(b.start)),
+      pendingBids(rows, now).sort((a, b) => a.end.localeCompare(b.end) || a.start.localeCompare(b.start)),
       (b) => b.id,
     ).values(),
   ].map((g) => g[0]);

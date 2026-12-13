@@ -29,7 +29,7 @@ async function query(result: boolean, params: Record<string, string>) {
         );
         if (!response.ok) throw Error();
         const data = await response.json();
-        if (page === 1 && data.result?.resultCode === '03') return [];
+        if (page === 1 && (data.header?.resultCode ?? data.result?.resultCode) === '03') return [];
         const body = data.body;
         const items = body?.items?.item ?? body?.items;
         const count = Number(body?.totalCount);
