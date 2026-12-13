@@ -64,7 +64,9 @@ export function convert(rows: Row[], result: boolean) {
   return checked;
 }
 export async function openBids() {
-  return convert(await query(false, { pvctTrgtYn: 'N' }), false);
+  const rows = await query(false, { pvctTrgtYn: 'N' });
+  if (!rows.length) throw Error('온비드 목록 없음');
+  return convert(rows, false);
 }
 export async function results(day: string, old: Bid[], full: boolean) {
   const year = Number(day.slice(0, 4));
@@ -79,7 +81,8 @@ export async function results(day: string, old: Bid[], full: boolean) {
       }),
       true,
     );
-    if (!batch.length && old.some((b) => b.end.startsWith(String(y)))) throw Error('개찰 기록 누락');
+    if (!batch.length && ((y > 2002 && y < year) || old.some((b) => b.end.startsWith(String(y)))))
+      throw Error('개찰 기록 누락 ' + y);
     rows.push(...batch);
   }
   if (!rows.length) throw Error('개찰 기록 없음');

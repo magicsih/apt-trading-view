@@ -49,7 +49,7 @@ test('같은 지번의 괄호·공백 표기만 통합하고 다른 단지명과
 });
 
 import { pendingBids } from '../src/lib/onbid.ts';
-import { convert, openBids } from '../scripts/onbid.ts';
+import { convert, openBids, results } from '../scripts/onbid.ts';
 test('후속 회차에서도 취소와 중지, 마감을 제외한다', () => {
   const bid = normalize(row, false)!;
   const schedule = ['취소', '입찰중지', '입찰마감', '입찰준비중'].map((status) => ({ ...bid, status }));
@@ -57,17 +57,20 @@ test('후속 회차에서도 취소와 중지, 마감을 제외한다', () => {
   assert.throws(() => convert([row, row], false), /중복/);
   assert.throws(() => convert([row, { ...row, cltrBidEndDt: null }], false), /범위/);
 });
-test('온비드의 빈 결과는 최초 페이지 03일 때만 허용한다', async (t) => {
-  const key = 'DATA_GO_KR_RlstCltrList2_AUTH';
-  const original = process.env[key];
-  process.env[key] = 'fixture';
-  t.after(() => {
-    if (original === undefined) delete process.env[key];
-    else process.env[key] = original;
-  });
+test('빈 목록과 과거 연도 누락은 기존 자료를 유지하고 2002년 빈 결과는 허용한다', async (t) => {
+  for (const key of ['DATA_GO_KR_RlstCltrList2_AUTH', 'DATA_GO_KR_CltrBidRsltList2_AUTH']) {
+    const original = process.env[key];
+    process.env[key] = 'fixture';
+    t.after(() => {
+      if (original === undefined) delete process.env[key];
+      else process.env[key] = original;
+    });
+  }
   const empty = { resultCode: '03' };
   const reply = t.mock.method(globalThis, 'fetch', async () => Response.json({ result: empty }));
-  assert.deepEqual(await openBids(), []);
+  await assert.rejects(openBids(), /목록 없음/);
   reply.mock.mockImplementation(async () => Response.json({ header: empty }));
-  assert.deepEqual(await openBids(), []);
+  await assert.rejects(openBids(), /목록 없음/);
+  await assert.rejects(results('2026-12-13', [], true), /개찰 기록 누락 2003/);
+  assert.equal(reply.mock.callCount(), 4);
 });
