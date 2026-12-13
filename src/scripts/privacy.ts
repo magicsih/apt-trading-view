@@ -5,11 +5,12 @@ const settings = document.querySelector<HTMLFormElement>('[data-preferences]');
 let loaded = false;
 function loadAnalytics() {
   if (loaded) return;
-  loaded = true;
   const w = window as Window & {
-    dataLayer: unknown[];
-    gtag: (...args: unknown[]) => void;
+    dataLayer?: unknown[];
+    gtag?: (...args: unknown[]) => void;
   };
+  if (!w.gtag || !w.dataLayer) return;
+  loaded = true;
   w.gtag('consent', 'update', { analytics_storage: 'granted' });
   w.dataLayer.push({ 'gtm.start': Date.now(), event: 'gtm.js' });
   const script = document.createElement('script');
