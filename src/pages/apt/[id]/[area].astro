@@ -1,0 +1,75 @@
+---
+import Base from '../../../layouts/Base.astro';
+import { catalog } from '../../../lib/catalog.ts';
+import { areaDetail, marketStats } from '../../../lib/search.ts';
+import { aptLink, price } from '../../../lib/discovery.ts';
+import { DISTRICTS, TRADE_TYPES } from '../../../lib/market.ts';
+import { pricePer33 } from '../../../lib/apartment-rankings.ts';
+export function getStaticPaths() {
+  return catalog.apartments.flatMap((a) =>
+    a.areas
+      .filter((g) => areaDetail(g.trades.length))
+      .map((g) => ({ params: { id: a.id, area: g.area }, props: { a, ...g } })),
+  );
+}
+const { a, area, trades } = Astro.props;
+const years = [...Map.groupBy(trades, (t) => t.date.slice(0, 4))].map(([year, rows]) => ({
+  year,
+  ...marketStats(rows),
+}));
+const latest = trades[0];
+const title = a.name + ' 전용 ' + area + '㎡ 실거래가';
+const address = [DISTRICTS[a.district], a.neighborhood, a.lot].join(' ');
+---
+
+<Base
+  title={title + ' · ' + address}
+  description={`${address} ${title}. 최근 매매는 ${latest.date} ${price(latest.price)}입니다. 연도별 중위가, 거래량과 층별 계약 내역을 비교하세요.`}
+>
+  <article class="wrap discover">
+    <a href={aptLink(a)}>{a.name} 전체 면적과 전월세</a>
+    <h1>{title}</h1>
+    <p>
+      {address} · {trades.at(-1)!.date} ~ {latest.date} · {trades.length}건
+    </p>
+    <section class="lead">
+      <div>
+        최근 매매가<strong>{price(latest.price)}</strong>
+      </div>
+      <div>
+        전용 3.3㎡당<strong>{Math.round(pricePer33(latest.price, area)).toLocaleString('ko-KR')}만원</strong>
+      </div>
+      <p>{latest.date} 계약 기준 · 같은 날 여러 건이면 가장 높은 거래를 표시합니다.</p>
+    </section>
+    <section>
+      <h2>연도별 거래량과 매매 중위가</h2>
+      <p>
+        첫해와 마지막 해는 자료에 포함된 기간만 집계합니다. 층과 계약 조건에 따라 가격이 달라질 수 있습니다.
+      </p>
+      {years.map((y) => (
+        <div class="data-row">
+          <span>{y.year}년</span>
+          <span>{y.count}건</span>
+          <b>{price(y.price)}</b>
+          <i
+            class="meter"
+            style={{ width: (Number(y.price) * 100) / Math.max(...years.map((r) => Number(r.price))) + '%' }}
+          ></i>
+        </div>
+      ))}
+    </section>
+    <section>
+      <h2>최근 매매 계약 {Math.min(30, trades.length)}건</h2>
+      {trades.slice(0, 30).map((t) => (
+        <div class="data-row">
+          <time>{t.date}</time>
+          <span>
+            {t.floor == null ? '층 미공개' : t.floor + '층'} · {TRADE_TYPES[t.type]}
+          </span>
+          <b>{price(t.price)}</b>
+        </div>
+      ))}
+    </section>
+    <a href={aptLink(a) + '#area=' + area + '&range=5y'}>전용 {area}㎡ 월별 차트 보기</a>
+  </article>
+</Base>

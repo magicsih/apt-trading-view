@@ -1,0 +1,46 @@
+---
+import Base from '../../layouts/Base.astro';
+import { comparisons, period, price, aptLink } from '../../lib/discovery.ts';
+import { DISTRICTS } from '../../lib/market.ts';
+export function getStaticPaths() {
+  return comparisons.map((c) => ({ params: { id: c.id }, props: c }));
+}
+const { pair, t, band } = Astro.props;
+const [a, b] = pair;
+const title = a.a.name + ' vs ' + b.a.name + ' 전용 ' + band + '㎡대 실거래가';
+const diff = a.price! - b.price!;
+---
+
+<Base
+  title={title + ' · ' + t.name}
+  description={`${DISTRICTS[t.district]} ${t.name} ${title}. ${period} 매매 중위가와 거래 건수를 비교합니다.`}
+>
+  <article class="wrap discover">
+    <a href={t.url}>{t.name} 전체 단지</a>
+    <h1>{title}</h1>
+    <p>
+      {period} · 전용 {band}㎡ 이상 {band + 1}㎡ 미만
+    </p>
+    <section>
+      <h2>두 단지의 매매 중위가</h2>
+      {pair.map((r) => (
+        <div class="data-row">
+          <a href={aptLink(r.a)}>{r.a.name}</a>
+          <span>{r.count}건</span>
+          <b>{price(r.price)}</b>
+          <i
+            class="meter"
+            style={{ width: (100 * Number(r.price)) / Math.max(Number(a.price), Number(b.price)) + '%' }}
+          ></i>
+        </div>
+      ))}
+      <p>
+        {diff === 0
+          ? '두 단지의 중위가가 같습니다.'
+          : (diff > 0 ? a : b).a.name + '의 매매 중위가가 ' + price(Math.abs(diff)) + ' 높습니다.'}{' '}
+        같은 동과 면적대에서 거래가 각각 3건 이상인 단지 중 거래량 상위 두 곳입니다. 거래 시점과 층별 구성
+        차이를 감안하세요.
+      </p>
+    </section>
+  </article>
+</Base>

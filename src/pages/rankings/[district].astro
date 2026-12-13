@@ -1,0 +1,136 @@
+---
+import Base from '../../layouts/Base.astro';
+import { DISTRICTS, districtCodes } from '../../lib/market.ts';
+import { regional, period, price, aptLink } from '../../lib/discovery.ts';
+import { sitePath } from '../../lib/site-path.ts';
+export function getStaticPaths() {
+  return districtCodes.map((district) => ({ params: { district }, props: { district } }));
+}
+const { district } = Astro.props;
+const gu = DISTRICTS[district];
+const { units, ratios, notices, changes, eligible } = regional(district);
+const budgets = [5, 8, 10, 15]
+  .map((limit) => ({
+    limit,
+    list: eligible
+      .filter((g) => g.sale <= limit * 10000)
+      .sort((a, b) => b.sale - a.sale)
+      .slice(0, 8),
+  }))
+  .filter((b) => b.list.length);
+const moves = [
+  { title: '상승', list: changes.filter((g) => g.pct >= 0.05).reverse() },
+  { title: '하락', list: changes.filter((g) => g.pct <= -0.05) },
+];
+---
+
+<Base
+  title={gu + ' 아파트 평당가 순위와 전세가율'}
+  description={`${period} ${gu} 아파트 3.3㎡당 매매가와 전세가율, 가격 상승·하락 순위와 예산별 단지를 비교하세요.`}
+>
+  <article class="wrap discover">
+    <a href={sitePath(`/seoul/${district}/`)}>{gu} 동별 실거래가</a>
+    <h1>{gu} 아파트 가격 순위</h1>
+    <p>{period} · 매매 3건 이상인 단지를 비교합니다. 층과 면적 구성에 따라 순위가 달라질 수 있습니다.</p>
+    <nav class="guide-links">
+      {budgets.map((b) => (
+        <a href={'#budget-' + b.limit}>{b.limit}억 이하</a>
+      ))}
+      {ratios.length > 0 && <a href="#lease">전세가율</a>}
+      {notices.length > 0 && <a href="#notices">청약 경쟁률</a>}
+    </nav>
+    <section>
+      <h2>{gu} 평당가 상위 단지</h2>
+      <p>거래별 전용 3.3㎡당 매매가의 중위가입니다.</p>
+      {units.slice(0, 20).map(({ a, value, count }, i) => (
+        <div class="data-row">
+          <a href={aptLink(a)}>
+            {i + 1}. {a.name}
+            <small>{a.neighborhood}</small>
+          </a>
+          <span>{count}건</span>
+          <b>{value.toLocaleString('ko-KR')}만원</b>
+          <i class="meter" style={{ width: (value * 100) / units[0].value + '%' }}></i>
+        </div>
+      ))}
+    </section>
+    {moves.map(
+      (m) =>
+        m.list.length > 0 && (
+          <section>
+            <h2>같은 면적 매매가 {m.title} 순위</h2>
+            <p>
+              위 기간의 앞 6개월과 뒤 6개월에 각각 3건 이상 거래된 동일 단지, 동일 전용면적의 중위가
+              변동률입니다.
+            </p>
+            {m.list.slice(0, 10).map((g) => (
+              <div class="data-row">
+                <a href={aptLink(g.a)}>{g.a.name}</a>
+                <span>
+                  {g.area}㎡ · {g.rows.length}건
+                </span>
+                <b>{g.pct.toFixed(1)}%</b>
+              </div>
+            ))}
+          </section>
+        ),
+    )}
+    {ratios.length > 0 && (
+      <section id="lease">
+        <h2>{gu} 전세가율 순위</h2>
+        <p>
+          같은 전용면적의 전세 보증금 중위가를 매매가 중위가로 나눴습니다. 두 유형 모두 3건 이상인 경우만
+          집계합니다.
+        </p>
+        {ratios.slice(0, 10).map((g) => (
+          <div class="data-row">
+            <a href={aptLink(g.a)}>
+              {g.a.name}
+              <small>
+                매매 {g.rows.length}건 · 전세 {g.leases}건
+              </small>
+            </a>
+            <span>{g.area}㎡</span>
+            <b>
+              {g.ratio.toFixed(1)}%
+              <small>
+                매매 − 전세 {g.gap < 0 ? '−' : ''}
+                {price(Math.abs(g.gap))}
+              </small>
+            </b>
+          </div>
+        ))}
+      </section>
+    )}
+    {budgets.map((b) => (
+      <section id={'budget-' + b.limit}>
+        <h2>
+          {gu} {b.limit}억 이하 아파트
+        </h2>
+        <p>전용면적별 매매 중위가가 예산에 가까운 순서입니다. 현재 호가는 별도로 확인하세요.</p>
+        {b.list.map((g) => (
+          <div class="data-row">
+            <a href={aptLink(g.a)}>{g.a.name}</a>
+            <span>
+              {g.area}㎡ · {g.rows.length}건
+            </span>
+            <b>{price(g.sale)}</b>
+          </div>
+        ))}
+      </section>
+    ))}
+    {notices.length > 0 && (
+      <section id="notices">
+        <h2>{gu} 청약 경쟁률</h2>
+        <p>수집된 분양 공고별 최고 경쟁률입니다. 주택형과 순위, 거주 지역에 따라 달라집니다.</p>
+        {notices.slice(0, 10).map(({ n, rate }) => (
+          <div class="data-row">
+            <a href={sitePath(`/subscriptions/${n.id}/`)}>{n.name}</a>
+            <span>{n.posted}</span>
+            <b>{rate} 대 1</b>
+          </div>
+        ))}
+      </section>
+    )}
+  </article>
+</Base>

@@ -1,0 +1,124 @@
+.discover {
+  padding: 32px 0 60px;
+  overflow-wrap: anywhere;
+}
+.discover h1 {
+  font-size: clamp(1.55rem, 4vw, 2.25rem);
+  letter-spacing: -0.04em;
+  margin: 18px 0 10px;
+}
+.discover h2 {
+  font-size: 1.2rem;
+  margin: 0 0 14px;
+  letter-spacing: -0.025em;
+}
+.discover p,
+.guide-note {
+  color: var(--muted);
+  line-height: 1.65;
+  margin: 8px 0;
+}
+.discover a,
+.guide-link {
+  color: var(--blue);
+  font-weight: 650;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.guide-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 18px 0;
+}
+.guide-links a {
+  font-size: 0.94rem;
+  display: inline-block;
+  background: var(--blue-soft);
+  border-radius: 10px;
+  padding: 11px 15px;
+  color: #144d8c;
+  font-weight: 650;
+  text-decoration: none;
+}
+.guide-links a:hover,
+.guide-links a:focus-visible {
+  background: #cde1fb;
+}
+.discover section {
+  margin: 20px 0;
+  padding: clamp(16px, 3vw, 28px);
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+}
+.discover .lead {
+  background: var(--navy);
+  color: white;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 20px 50px;
+}
+.discover .lead strong {
+  display: block;
+  font-size: clamp(1.4rem, 3vw, 2rem);
+  margin-top: 5px;
+  color: #96e7d3;
+}
+.discover .lead p {
+  color: #dbe9fc;
+  flex-basis: 100%;
+  margin: 0;
+}
+.discover .data-row {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  align-items: center;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  gap: 12px;
+  padding: 14px 4px;
+  border-top: 1px solid var(--line);
+  font-size: 0.97rem;
+}
+.discover .data-row small {
+  display: block;
+  color: var(--muted);
+  font-size: 0.86rem;
+  margin-top: 5px;
+}
+.discover .data-row b {
+  text-align: right;
+}
+.discover .meter {
+  position: absolute;
+  z-index: -1;
+  inset: 5px auto 5px 0;
+  border-radius: 5px;
+  background: #eaf3fc;
+}
+.discover .data-row:hover {
+  background: #f6f9fc;
+}
+@media (max-width: 620px) {
+  .discover .data-row {
+    font-size: 0.88rem;
+    gap: 6px;
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .discover .data-row b {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    max-width: 36vw;
+  }
+  .discover .data-row small {
+    font-size: 0.8rem;
+  }
+  .discover .data-row > span:nth-child(2) {
+    grid-column: 1;
+    color: var(--muted);
+  }
+  .discover .lead {
+    gap: 14px 24px;
+  }
+}
