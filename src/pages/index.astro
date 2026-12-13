@@ -45,6 +45,7 @@ const peak = Math.max(1, ...volumes.monthly.map(({ count }) => count));
     <section class="insight-block home-market" aria-labelledby="home-market-heading">
       <div class="insight-top">
         <div><h2 id="home-market-heading">서울 아파트 시장 한눈에 보기</h2><p>{periods.recent[0]}~{periods.recent[2]} 계약 기준</p></div>
+        <a class="button" href={sitePath('/insights/#district-map')}>서울 매매 지도</a>
         <a class="button" href={sitePath('/insights/#district-ranking')}>자치구 순위 보기</a>
       </div>
       <dl class="insight-metrics">

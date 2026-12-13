@@ -1,0 +1,32 @@
+.gu-map .insight-top { gap: 14px; }
+.gu-tools, .gu-tools div, .gu-key, .gu-key > span { display:flex; align-items:center; flex-wrap:wrap; gap:6px; }
+.gu-tools div { background:#edf2f7; border-radius:11px; padding:4px; gap:2px; }
+.gu-map :is(button,select) { min-height:42px; border:1px solid var(--line); border-radius:8px; background:white; padding:9px 12px; font-size:.92rem; font-weight:650; }
+.gu-map button { background:transparent; border-color:transparent; }
+.gu-map button[aria-pressed=true] { color:white; background:var(--navy); }
+.gu-grid { display:grid; grid-template-columns:minmax(0,1.7fr) minmax(260px,1fr); gap:22px; align-items:center; margin-block:16px 22px; }
+.gu-grid svg { width:100%; max-width:615px; display:block; margin:auto; }
+.gu-grid g { cursor:pointer; }
+.gu-grid path { stroke:#8094a5; stroke-width:1.4; stroke-linejoin:round; }
+.gu-grid text { paint-order:stroke; stroke-width:4; stroke-linejoin:round; pointer-events:none; text-anchor:middle; dominant-baseline:central; font-size:21px; letter-spacing:-1px; font-weight:750; }
+.gu-grid g:is(:hover,:focus-visible,[aria-pressed=true]) path { stroke:#0c2345; stroke-width:6; }
+.gu-grid g:focus-visible { outline:none; }
+.gu-grid g:focus-visible path { stroke:#07132b; stroke-width:8; stroke-dasharray:12 5; }
+.gu-grid g[aria-pressed=true] text { text-decoration:underline; }
+.gu-key { justify-content:center; gap:6px 13px; font-size:.81rem; margin-top:12px; }
+.gu-key i { width:15px; height:15px; border:1px solid #16253930; border-radius:4px; }
+.gu-detail { padding:clamp(16px,3vw,32px); background:#f2f6fa; border-radius:16px; }
+.gu-detail select { width:100%; margin-bottom:20px; }
+.gu-detail strong { display:block; font-size:clamp(1.65rem,3vw,2.45rem); letter-spacing:-.04em; line-height:1.35; margin:6px 0; }
+.gu-detail b { color:var(--blue); font-size:.93rem; }
+.gu-detail p { word-break:normal; margin:14px 0 22px; color:var(--muted); }
+.gu-map small { display:block; color:var(--muted); font-size:.76rem; }
+.gu-map small a { text-decoration:underline; }
+@media(max-width:760px){
+  .gu-grid { grid-template-columns:minmax(0,1fr); gap:16px; }
+  .gu-grid text { font-size:23px; }
+  .gu-tools :is(button,select) { font-size:.82rem; padding:9px 6px; }
+  .gu-key { font-size:.75rem; }
+  .gu-detail select { margin-bottom:12px; }
+  .gu-detail p { margin:6px 0 12px; }
+}

@@ -136,3 +136,9 @@ export function observationChanges(before: Snapshot, after: Snapshot) {
   }
   return [...months.values()].filter((month) => month.before !== month.after).sort((a, b) => b.month.localeCompare(a.month));
 }
+
+export function formatPercent(value: number | null) {
+  if (value === null) return '표본 부족';
+  const rounded = Number(value.toFixed(1));
+  return (rounded > 0 ? '+' : '') + rounded.toFixed(1) + '%';
+}

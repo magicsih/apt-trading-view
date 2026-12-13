@@ -1,2 +1,8 @@
 TradingView Lightweight Charts™
 Copyright (с) 2025 TradingView, Inc. https://www.tradingview.com/
+
+Seoul municipal boundaries (src/lib/seoul-gu.json)
+Source: Lucy Park and southkorea/seoul-maps contributors, JUSO 2015
+https://github.com/southkorea/seoul-maps/blob/dbb1dcde2e3c9937684c5a44ab9301888ad63ee6/juso/2015/json/seoul_municipalities_geo_simple.json
+Apache License 2.0 (public/seoul-map-license.txt)
+Modified for this site: projected coordinates, rounded SVG paths and district label positions.
