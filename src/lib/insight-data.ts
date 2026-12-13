@@ -40,7 +40,7 @@ export const comparisons = AREA_BANDS.map((band) => ({
   district: districtCodes.map((code) => ({ code, ...compareArea(districtTrades.get(code) ?? [], periods, band) })),
 }));
 
-const activity = districtCodes.map((code) => {
+export const activity = districtCodes.map((code) => {
   let recent = 0;
   let prior = 0;
   for (const { date } of districtTrades.get(code) ?? []) {

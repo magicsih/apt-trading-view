@@ -1,0 +1,93 @@
+---
+import shapes from '../lib/seoul-gu.json';
+import { DISTRICTS, districtCodes, formatPrice, type District } from '../lib/market.ts';
+import { comparisons, districtActivity, activity } from '../lib/insight-data.ts';
+import { percentChange } from '../lib/insights.ts';
+import { rankDistricts } from '../lib/rankings.ts';
+import { scales, mapIndex, validateShapes, type Metric } from '../lib/district-map.ts';
+import { sitePath } from '../lib/site-path.ts';
+import '../styles/district-map.css';
+
+const { period } = Astro.props;
+validateShapes(shapes);
+const pct = (n: number) => (n > 0 ? '+' : '') + n.toFixed(1) + '%';
+const count = (n: number) => n.toLocaleString('ko-KR') + '건';
+const won = (v: number) => formatPrice(v) + '원';
+function view(metric: Metric, rows: {code:District; value:number|null; detail:string}[]) {
+  const ranks = rankDistricts(rows, metric === 'count' ? 0 : 1);
+  return Object.fromEntries(rows.map(({ code, detail }) => {
+    const score = ranks.find(r => r.code === code);
+    const value = score?.value ?? null;
+    const index = mapIndex(metric,value);
+    return [code, {
+      label: value === null ? '자료 부족' : metric === 'price' ? won(value) : metric === 'count' ? count(value) : pct(value),
+      rank: score ? `표본을 충족한 ${ranks.length}개 구 중 ${score.rank}위` : '순위 제외',
+      detail, color: scales[metric].colors[index] ?? '#d6dce3',
+      ink: index >= 3 && metric !== 'change' || metric === 'change' && (index === 0 || index === 4) ? 'white' : '#162539',
+    }];
+  }));
+}
+const views = Object.fromEntries(comparisons.flatMap(({band, seoul, district}) => [
+  ['price'+band, view('price', district.map(({code,recent}) => {
+    const delta = recent.median === null || seoul.recent.median === null ? null : recent.median - seoul.recent.median;
+    const comparison = delta === null ? '' : delta === 0 ? '서울 중위가와 같습니다.' :
+      `서울 중위가 ${won(seoul.recent.median!)}보다 ${won(Math.abs(delta))} ${delta > 0 ? '높습니다' : '낮습니다'}.`;
+    return {code, value:recent.median, detail: `전용 ${band}㎡대 계약 ${count(recent.count)}. ${comparison}`};
+  }))],
+  ['change'+band, view('change', district.map(({code,change,matched}) => ({
+    code, value:change, detail: `비교 단지 ${matched}곳. ` + (change === null ? '10곳 미만은 변동률을 표시하지 않습니다.' : '같은 단지와 전용면적에서 직전 3개월 대비 가격 변화율의 중위값입니다.'),
+  })))],
+]));
+views.count = view('count', activity.map(({code,recent:value,prior}) => {
+  const change = percentChange(value, prior);
+  return {code,value,detail:`전체 면적 기준. ${change === null ? '직전 3개월 거래 없음' : '직전 3개월 대비 '+pct(change)}`};
+}));
+const selected = districtActivity[0].code;
+const initial = views.price84;
+const pick = initial[selected];
+---
+<section id="district-map" class="insight-block gu-map" aria-labelledby="map-heading">
+  <div class="insight-top">
+    <div><h2 id="map-heading">서울 아파트 매매 지도</h2><p>{period} · 계약일 기준</p></div>
+    <div class="gu-tools">
+      <div role="group" aria-label="지도 지표">
+        {Object.entries(scales).map(([key,s]) => <button data-metric={key} aria-pressed={key==='price'}>{s.title}</button>)}
+      </div>
+      <select aria-label="지도 전용면적" data-band><option value="84">84㎡대</option><option value="59">59㎡대</option></select>
+    </div>
+  </div>
+  <div class="gu-grid">
+    <div>
+      <svg viewBox="0 0 780 646" role="group" aria-label="서울 자치구 선택">
+        {shapes.map(({code,name,d,x,y}) => (
+          <g data-gu={code} role="button" tabindex="0" aria-pressed={code===selected} aria-label={name+' '+initial[code].label}>
+            <path d={d} fill={initial[code].color}/>
+            <text stroke={initial[code].color} x={x} y={y} fill={initial[code].ink}>{name}</text>
+          </g>
+        ))}
+      </svg>
+      <div class="gu-key">
+        {scales.price.labels.map((label,i) => <span><i style={{background:scales.price.colors[i]}}></i><span>{label}</span></span>)}
+        <span><i style="background:#d6dce3"></i>자료 부족</span>
+      </div>
+    </div>
+    <div class="gu-detail">
+      <select data-choose aria-label="자치구 선택">
+        {[...districtCodes].sort((a,b)=>DISTRICTS[a].localeCompare(DISTRICTS[b],'ko')).map(code =>
+          <option value={code} selected={code===selected} data-url={sitePath(`/seoul/${code}/`)}>{DISTRICTS[code]}</option>)}
+      </select>
+      <div aria-live="polite" aria-atomic="true">
+        <span data-title>{DISTRICTS[selected]} · 84㎡대 매매 중위가</span>
+        <strong data-figure>{pick.label}</strong>
+        <b data-place>{pick.rank}</b>
+        <p data-explain>{pick.detail}</p>
+      </div>
+      <a class="button" data-visit href={sitePath(`/seoul/${selected}/`)}>{DISTRICTS[selected]} 단지 보기</a>
+    </div>
+  </div>
+  <small>신고 시차를 고려한 최근 3개월 · <a href="https://github.com/southkorea/seoul-maps">경계 출처 JUSO 2015, southkorea/seoul-maps</a> · <a href={sitePath('/seoul-map-license.txt')}>Apache 2.0</a> · SVG로 변환</small>
+  <script type="application/json" data-views is:inline set:html={JSON.stringify(views)}></script>
+</section>
+<script>
+  import '../scripts/district-map.ts';
+</script>
