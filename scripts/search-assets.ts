@@ -53,7 +53,7 @@ function cards() {
     ctx.fillText(line, 40, y, 640);
     ctx.fillStyle = '#a6bbd0';
     ctx.font = '21px Seoul';
-    ctx.fillText(new URL(site).host, 40, 333, 460);
+    ctx.fillText(site.slice(new URL(site).protocol.length + 2), 40, 333, 460);
     for (let i = 0; i < 6; i++) {
       const h = [18, 32, 26, 54, 45, 70][i];
       ctx.fillStyle = i === 5 ? '#91ebd4' : '#3b698c';
