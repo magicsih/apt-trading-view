@@ -22,7 +22,7 @@ const image = new URL('share.jpg',canonical);
 const updated = new Intl.DateTimeFormat('ko-KR', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Seoul' }).format(new Date(snapshot.collectedAt));
 ---
 <!doctype html>
-<html lang="ko">
+<html lang="ko" data-live={isPublic ? "true" : undefined}>
   <head>
     <meta charset="utf-8" />
     {isPublic && <meta name="google-adsense-account" content={publisher}/>}

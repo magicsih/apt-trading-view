@@ -198,6 +198,10 @@ def verify(browser, base, viewport, live, screenshots, site_url, comments):
     expect(page.locator('script[src="https://www.googletagmanager.com/gtm.js?id=GTM-NRT3QJ8Z"]')).to_have_count(1 if live else 0)
     if live:
         assert page.evaluate("window.dataLayer.some(entry => entry.event === 'gtm.js')")
+        assert page.evaluate("window.dataLayer[0][2]") == {
+            "analytics_storage": "granted", "ad_storage": "denied",
+            "ad_user_data": "denied", "ad_personalization": "denied",
+        }
     expect(page.locator(".demo")).to_have_count(0 if live else 1)
     assert page.evaluate("document.documentElement.scrollWidth === innerWidth"), "홈에 가로 넘침"
     if screenshots:
