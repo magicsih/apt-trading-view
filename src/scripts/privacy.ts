@@ -6,19 +6,12 @@ let loaded = false;
 function loadAnalytics() {
   if (loaded) return;
   loaded = true;
-  const w = window as Window & { dataLayer?: unknown[] };
-  const layer = (w.dataLayer ??= []);
-  // Google consent commands must precede the container start event.
-  function command(..._args: unknown[]) {
-    layer.push(arguments);
-  }
-  command('consent', 'default', {
-    analytics_storage: 'granted',
-    ad_storage: 'denied',
-    ad_user_data: 'denied',
-    ad_personalization: 'denied',
-  });
-  layer.push({ 'gtm.start': Date.now(), event: 'gtm.js' });
+  const w = window as Window & {
+    dataLayer: unknown[];
+    gtag: (...args: unknown[]) => void;
+  };
+  w.gtag('consent', 'update', { analytics_storage: 'granted' });
+  w.dataLayer.push({ 'gtm.start': Date.now(), event: 'gtm.js' });
   const script = document.createElement('script');
   script.async = true;
   script.src = 'https://www.googletagmanager.com/gtm.js?id=GTM-NRT3QJ8Z';

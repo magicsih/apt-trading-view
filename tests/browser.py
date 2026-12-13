@@ -162,6 +162,7 @@ def verify(browser, base, viewport, live, screenshots, site_url, comments):
     if live:
         seller = page.request.get(f"{base}/ads.txt").text().split(", ")[1]
         assert page.locator('meta[name="google-adsense-account"]').get_attribute("content")=="ca-"+seller
+        assert page.evaluate("window.dataLayer[0][1] === 'default' && Object.values(window.dataLayer[0][2]).every(v=>v==='denied')")
         page.locator('[data-answer="deny"]').click()
         page.reload()
         expect(page.locator('[data-analytics-notice]')).to_be_hidden()
@@ -198,8 +199,9 @@ def verify(browser, base, viewport, live, screenshots, site_url, comments):
     expect(page.locator('script[src="https://www.googletagmanager.com/gtm.js?id=GTM-NRT3QJ8Z"]')).to_have_count(1 if live else 0)
     if live:
         assert page.evaluate("window.dataLayer.some(entry => entry.event === 'gtm.js')")
+        assert page.evaluate("window.dataLayer[1][2]") == {"analytics_storage": "granted"}
         assert page.evaluate("window.dataLayer[0][2]") == {
-            "analytics_storage": "granted", "ad_storage": "denied",
+            "analytics_storage": "denied", "ad_storage": "denied",
             "ad_user_data": "denied", "ad_personalization": "denied",
         }
     expect(page.locator(".demo")).to_have_count(0 if live else 1)
