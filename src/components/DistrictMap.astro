@@ -14,6 +14,7 @@ const pct = (n: number) => (n > 0 ? '+' : '') + n.toFixed(1) + '%';
 const count = (n: number) => n.toLocaleString('ko-KR') + '건';
 const won = (v: number) => formatPrice(v) + '원';
 function view(metric: Metric, rows: {code:District; value:number|null; detail:string}[]) {
+  const order = { price: '중위가 높은 순', count: '거래 많은 순', change: '변동률 높은 순' }[metric];
   const ranks = rankDistricts(rows, metric === 'count' ? 0 : 1);
   return Object.fromEntries(rows.map(({ code, detail }) => {
     const score = ranks.find(r => r.code === code);
@@ -21,7 +22,7 @@ function view(metric: Metric, rows: {code:District; value:number|null; detail:st
     const index = mapIndex(metric,value);
     return [code, {
       label: value === null ? '자료 부족' : metric === 'price' ? won(value) : metric === 'count' ? count(value) : pct(value),
-      rank: score ? `표본을 충족한 ${ranks.length}개 구 중 ${score.rank}위` : '순위 제외',
+      rank: score ? `${order} · ${ranks.length}개 구 중 ${score.rank}위` : '순위 제외',
       detail, color: scales[metric].colors[index] ?? '#d6dce3',
       ink: index >= 3 && metric !== 'change' || metric === 'change' && (index === 0 || index === 4) ? 'white' : '#162539',
     }];

@@ -10,7 +10,8 @@
 .gu-grid path { stroke:#8094a5; stroke-width:1.4; stroke-linejoin:round; }
 .gu-grid text { paint-order:stroke; stroke-width:4; stroke-linejoin:round; pointer-events:none; text-anchor:middle; dominant-baseline:central; font-size:21px; letter-spacing:-1px; font-weight:750; }
 .gu-grid g:is(:hover,:focus-visible,[aria-pressed=true]) path { stroke:#0c2345; stroke-width:6; }
-.gu-grid g:focus-visible { outline:3px solid #4574c2; }
+.gu-grid g:focus-visible { outline:none; }
+.gu-grid g:focus-visible path { stroke:#07132b; stroke-width:8; stroke-dasharray:12 5; }
 .gu-grid g[aria-pressed=true] text { text-decoration:underline; }
 .gu-key { justify-content:center; gap:6px 13px; font-size:.81rem; margin-top:12px; }
 .gu-key i { width:15px; height:15px; border:1px solid #16253930; border-radius:4px; }

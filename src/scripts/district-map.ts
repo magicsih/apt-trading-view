@@ -39,12 +39,27 @@ function render() {
   visit.href = choose.selectedOptions[0].dataset.url!;
   visit.textContent = DISTRICTS[selected]+' 단지 보기';
 }
+// Preserve the filters on this history entry without adding a Back step for each tap.
+function update() {
+  history.replaceState({ ...history.state, districtMap: { code: choose.value, band: band.value, metric } }, '');
+  render();
+}
+function restore() {
+  const saved = history.state?.districtMap;
+  if (saved && Object.hasOwn(DISTRICTS, saved.code) && Object.hasOwn(scales, saved.metric)
+    && ['59', '84'].includes(saved.band)) {
+    choose.value = saved.code;
+    band.value = saved.band;
+    metric = saved.metric;
+  }
+  render();
+}
 for (const button of metrics) button.onclick = () => {
   metric = button.dataset.metric as Metric;
-  render();
+  update();
 };
 for (const group of groups) {
-  const select = () => { choose.value = group.dataset.gu!; render(); };
+  const select = () => { choose.value = group.dataset.gu!; update(); };
   group.onclick = select;
   group.onkeydown = event => {
     if (event.key === 'Enter' || event.key === ' ') {
@@ -53,5 +68,7 @@ for (const group of groups) {
     }
   };
 }
-band.onchange = choose.onchange = render;
-render();
+band.onchange = choose.onchange = update;
+window.addEventListener('pageshow', restore);
+window.addEventListener('popstate', restore);
+restore();

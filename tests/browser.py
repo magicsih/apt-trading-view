@@ -44,9 +44,29 @@ def verify_insights(context, base, live):
     chart.locator('[data-gu="11710"]').press("Enter")
     expect(chart.locator("[data-title]")).to_contain_text("송파구 · 84㎡대")
     expect(chart.locator("[data-visit]")).to_have_attribute("href", urlsplit(base).path + "/seoul/11710/")
+    price = chart.locator("[data-figure]").inner_text()
+    assert price.endswith("원") or price == "자료 부족"
+    if price != "자료 부족":
+        parts = price.removesuffix("원").replace(",", "").replace("만", "").split("억")
+        value = (int(parts[0]) * 10000 if len(parts) == 2 else 0) + float(parts[-1].strip() or 0)
+        idx = sum(value >= cut for cut in [70000, 100000, 150000, 200000])
+        expect(chart.locator('[data-gu="11710"] path')).to_have_attribute(
+            "fill", ["#fff2bf", "#fed47c", "#ff9c53", "#de5032", "#9e2137"][idx]
+        )
+        expect(chart.locator("[data-place]")).to_contain_text("중위가 높은 순")
     chart.locator("[data-band]").select_option("59")
     chart.locator('[data-metric="change"]').click()
     expect(chart.locator("[data-title]")).to_contain_text("송파구 · 59㎡대 가격 변동률")
+    comparison = page.locator('#band-59 tr').filter(has_text="송파구").locator("td").last
+    pct = comparison.evaluate("el => el.firstChild.textContent")
+    expect(chart.locator("[data-figure]")).to_have_text("자료 부족" if pct == "표본 부족" else pct)
+    chart.locator("[data-visit]").click()
+    page.go_back()
+    expect(chart.locator("[data-title]")).to_have_text("송파구 · 59㎡대 가격 변동률", timeout=3000)
+    expect(chart.locator("[data-choose]")).to_have_value("11710")
+    expect(chart.locator("[data-band]")).to_have_value("59")
+    expect(chart.locator('[data-gu="11710"]')).to_have_attribute("aria-pressed", "true")
+    expect(chart.locator("[data-visit]")).to_have_attribute("href", urlsplit(base).path + "/seoul/11710/")
     chart.locator('[data-metric="count"]').click()
     expect(chart.locator("[data-band]")).to_be_hidden()
     chart.locator("[data-choose]").select_option("11680")
