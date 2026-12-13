@@ -1,5 +1,6 @@
 export interface SearchEntry {
   id: string;
+  auction?: boolean;
   notice?: boolean;
   name: string;
   district: string;

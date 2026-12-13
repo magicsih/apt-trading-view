@@ -1,5 +1,6 @@
 ---
 import { sitePath } from '../../lib/site-path.ts';
+import { forApt, urlFor, phase } from '../../lib/auction-data.ts';
 import Housing from '../../components/Housing.astro';
 import {directory,rentals,bills} from '../../lib/housing-data.ts';
 import Base from '../../layouts/Base.astro';
@@ -112,6 +113,10 @@ const breadcrumbs = JSON.stringify({
       </table>
     </section>
     </div>}
+    {forApt.has(apartment.id) && <section class="housing box">
+      <h2>이 단지의 온비드 공매</h2>
+      {forApt.get(apartment.id)!.map(({item,bid})=><a class="notice-row" href={urlFor(item)}><strong>{item.id} · {item.area}㎡</strong><span>{bid?phase(bid):item.status} · 상세 보기</span></a>)}
+    </section>}
     <ApartmentComments apartmentId={apartment.id} />
     {related.length > 0 && <section class="trade-card related-apartments" aria-labelledby="related-heading">
       <h2 id="related-heading">{neighborhood} 다른 아파트</h2>

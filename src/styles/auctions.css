@@ -1,0 +1,157 @@
+.auctions {
+  padding-bottom: 40px;
+}
+.auction-grid,
+.auction-summary {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.auction-grid {
+  align-items: start;
+}
+.auction-summary {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin: 18px 0;
+}
+.auction-summary > * {
+  padding: 18px;
+  border-radius: 14px;
+  background: var(--navy);
+  color: #d6e5f5;
+  font-size: 0.9rem;
+}
+.auction-summary strong {
+  display: block;
+  color: white;
+  font-size: clamp(1.1rem, 2.3vw, 1.85rem);
+  letter-spacing: -0.035em;
+}
+.auctions .box h3 {
+  margin: 0 0 12px;
+}
+.auctions svg {
+  display: block;
+  width: 100%;
+  max-width: 500px;
+  margin: auto;
+}
+.auctions svg path {
+  stroke: #7c97aa;
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
+.auctions svg g {
+  cursor: pointer;
+}
+.auctions svg text {
+  pointer-events: none;
+  font-weight: 700;
+  font-size: 21px;
+  letter-spacing: -1px;
+  paint-order: stroke;
+  stroke-width: 4;
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+.auctions svg g:is(:hover, :focus-visible, [aria-pressed='true']) path {
+  stroke: var(--navy);
+  stroke-width: 6;
+}
+.auction-key,
+.onbid-filter {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
+.auction-key {
+  justify-content: center;
+  font-size: 0.8rem;
+}
+.auction-key i {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  margin-right: 4px;
+  border-radius: 3px;
+}
+.onbid-filter input {
+  width: 100%;
+}
+#bid-list a {
+  display: block;
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+}
+#bid-list span {
+  display: block;
+  color: var(--muted);
+  font-size: 0.92rem;
+}
+.auctions a:hover {
+  text-decoration: underline;
+}
+.auctions small {
+  display: block;
+}
+.auctions summary {
+  cursor: pointer;
+  font-weight: 700;
+}
+.bid-bar {
+  display: grid;
+  grid-template-columns: 5em 1fr 4em 6em;
+  align-items: center;
+  text-align: right;
+  gap: 8px;
+  margin: 10px 0;
+  font-size: 0.9rem;
+}
+.bid-bar div {
+  background: #eef3f6;
+  height: 12px;
+  border-radius: 5px;
+}
+.bid-bar i {
+  display: block;
+  background: #167e78;
+  height: 100%;
+  border-radius: 5px;
+}
+@media (max-width: 760px) {
+  .auction-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+  }
+  .auction-grid .box {
+    margin: 6px 0;
+  }
+  .auction-summary {
+    gap: 5px;
+  }
+  .auction-summary > * {
+    padding: 10px 6px;
+    font-size: 0.76rem;
+  }
+  .auction-summary strong {
+    font-size: 1.1rem;
+  }
+  .box .auction-summary {
+    grid-template-columns: 1fr;
+  }
+  .box .auction-summary > * {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 9px 12px;
+  }
+  .bid-bar {
+    gap: 4px;
+    font-size: 0.76rem;
+  }
+  .auctions svg text {
+    font-size: 23px;
+  }
+}

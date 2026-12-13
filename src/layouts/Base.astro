@@ -46,7 +46,7 @@ const updated = new Intl.DateTimeFormat('ko-KR', { dateStyle: 'medium', timeStyl
       </div>
     </header>
     {snapshot.kind === 'fixture' && <div class="demo">예시 데이터 · 실제 매매 신고 자료와 다릅니다.</div>}
-    <nav class="wrap housing-nav" aria-label="주거 정보"><a href={sitePath('/subscriptions/')}>청약 일정</a><a href={sitePath('/insights/housing/')}>전월세·관리비</a><a href={sitePath('/insights/apartments/')}>매매 순위</a></nav>
+    <nav class="wrap housing-nav" aria-label="주거 정보"><a href={sitePath('/subscriptions/')}>청약 일정</a><a href={sitePath('/insights/housing/')}>전월세·관리비</a><a href={sitePath('/insights/apartments/')}>매매 순위</a><a href={sitePath('/auctions/')}>공매</a></nav>
     <main id="main"><slot /></main>
     <footer class="site-footer">
       <div class="wrap footer-inner">
