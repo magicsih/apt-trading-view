@@ -126,7 +126,9 @@
     flex-direction: column;
   }
   .analytics-note button {
-    flex: 1;
+    flex: 1 1 auto;
+    padding-inline: 8px;
+    white-space: nowrap;
   }
   .policy {
     margin-top: 20px;
