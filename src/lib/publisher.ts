@@ -1,4 +1,6 @@
 import { readFileSync } from 'node:fs';
+import { adsEnabled } from './ads.ts';
+export const advertising = adsEnabled(process.env.APT_LIVE === '1', process.env);
 const seller = readFileSync('public/ads.txt', 'utf8')
   .trim()
   .match(/^google\.com, (pub-\d{16}), DIRECT, f08c47fec0942fa0$/);

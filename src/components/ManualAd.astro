@@ -5,9 +5,9 @@ import {publisher} from '../lib/publisher.ts';
 interface Props {placement: Placement; trades?:number}
 const slotId=manualSlot(Astro.props.placement,isPublic,process.env,Astro.props.trades);
 ---
-{slotId && <aside class="manual-ad" aria-label="광고">
-  <span>광고</span>
-  <ins class="adsbygoogle" style="display:block" data-ad-client={publisher} data-ad-slot={slotId} data-ad-format="auto" data-full-width-responsive="true"></ins>
-  <script is:inline async crossorigin="anonymous" src={'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client='+publisher}></script>
-  <script is:inline>(window.adsbygoogle = window.adsbygoogle || []).push({});</script>
-</aside>}
+{slotId && <template data-ad-template>
+  <aside class="manual-ad" aria-label="광고">
+    <span>광고</span>
+    <ins class="adsbygoogle" style="display:block" data-ad-client={publisher} data-ad-slot={slotId} data-ad-format="horizontal" data-full-width-responsive="false"></ins>
+  </aside>
+</template>}

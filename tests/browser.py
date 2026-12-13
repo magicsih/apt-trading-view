@@ -1,3 +1,4 @@
+from contextlib import contextmanager
 import argparse
 import json
 from functools import partial
@@ -186,7 +187,11 @@ def verify(browser, base, viewport, live, screenshots, site_url, comments):
         page.evaluate("localStorage.removeItem('apt.analytics.v1')")
     page.goto(base)
     if live:
-        page.locator('[data-answer="allow"]').click()
+        if page.locator('[data-answer="selected"]').count():
+            page.locator('[data-analytics-notice] [name=analytics]').check()
+            page.locator('[data-answer="selected"]').click()
+        else:
+            page.locator('[data-answer="allow"]').click()
     expect(page.get_by_role("heading", level=1)).to_contain_text("서울 아파트")
     expect(page.locator("#districts li")).to_have_count(25)
     home_market = page.get_by_role("region", name="서울 아파트 시장 한눈에 보기")
@@ -464,14 +469,20 @@ def main():
         args.screenshots.mkdir(parents=True, exist_ok=True)
     site_url = args.site_url.rstrip("/")
     site_path = urlsplit(site_url).path
+    with mounted_files(args.dir, site_path) as directory:
+        serve(directory, site_path, site_url, args)
+
+
+@contextmanager
+def mounted_files(dist, site_path):
     with TemporaryDirectory() as temp:
-        directory = args.dir
+        directory = dist
         if site_path:
             directory = Path(temp)
             mount = directory / site_path.lstrip("/")
             mount.parent.mkdir(parents=True, exist_ok=True)
-            mount.symlink_to(args.dir.resolve(), target_is_directory=True)
-        serve(directory, site_path, site_url, args)
+            mount.symlink_to(dist.resolve(), target_is_directory=True)
+        yield directory
 
 
 def serve(directory, site_path, site_url, args):

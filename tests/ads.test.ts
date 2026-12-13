@@ -15,3 +15,14 @@ test('매매 10건 미만의 단지는 설정이 있어도 제외', () => {
   assert.equal(manualSlot('APARTMENT', true, cfg, 9), null);
   assert.equal(manualSlot('APARTMENT', true, cfg, 10), '1234567890');
 });
+
+test('공개 광고를 켤 때만 네 단위가 유효하고 서로 달라야 한다', async () => {
+  const { adsEnabled } = await import('../src/lib/ads.ts');
+  const cfg = {APT_ADS_ENABLED:'1', APT_AD_SLOT_HOME:'1234567890',
+    APT_AD_SLOT_APARTMENT:'1234567891',APT_AD_SLOT_RANKING:'1234567892',APT_AD_SLOT_REPORT:'1234567893'};
+  assert.equal(adsEnabled(true,cfg),true);
+  assert.equal(adsEnabled(false,{APT_ADS_ENABLED:'1'}),false);
+  assert.equal(adsEnabled(true,{}),false);
+  for(const id of [undefined,'invalid',cfg.APT_AD_SLOT_HOME])
+    assert.throws(()=>adsEnabled(true,{...cfg,APT_AD_SLOT_REPORT:id}),/광고 단위/);
+});
