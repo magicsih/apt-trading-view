@@ -186,7 +186,11 @@ def verify(browser, base, viewport, live, screenshots, site_url, comments):
         page.evaluate("localStorage.removeItem('apt.analytics.v1')")
     page.goto(base)
     if live:
-        page.locator('[data-answer="allow"]').click()
+        if page.locator('[data-answer="selected"]').count():
+            page.locator('[data-analytics-notice] [name=analytics]').check()
+            page.locator('[data-answer="selected"]').click()
+        else:
+            page.locator('[data-answer="allow"]').click()
     expect(page.get_by_role("heading", level=1)).to_contain_text("서울 아파트")
     expect(page.locator("#districts li")).to_have_count(25)
     home_market = page.get_by_role("region", name="서울 아파트 시장 한눈에 보기")

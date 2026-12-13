@@ -35,6 +35,11 @@ jobs:
     env:
       NODE_OPTIONS: --max-old-space-size=6144
       ASTRO_TELEMETRY_DISABLED: '1'
+      APT_ADS_ENABLED: ${{ vars.APT_ADS_ENABLED }}
+      APT_AD_SLOT_HOME: ${{ vars.APT_AD_SLOT_HOME }}
+      APT_AD_SLOT_APARTMENT: ${{ vars.APT_AD_SLOT_APARTMENT }}
+      APT_AD_SLOT_RANKING: ${{ vars.APT_AD_SLOT_RANKING }}
+      APT_AD_SLOT_REPORT: ${{ vars.APT_AD_SLOT_REPORT }}
     steps:
       - uses: actions/checkout@v7.0.1
         with:
@@ -107,6 +112,7 @@ jobs:
           args=(--live --site-url "$APT_SITE_URL")
           if [[ "$APT_COMMENTS_ENABLED" == true ]]; then args+=(--comments); fi
           python tests/browser.py "${args[@]}"
+          python tests/ads_browser.py
       - uses: actions/upload-pages-artifact@v5.0.0
         if: steps.market.outputs.publish == 'true'
         with:

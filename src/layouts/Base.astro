@@ -1,7 +1,7 @@
 ---
 import '../styles/site.css';
 import '../styles/policy.css';
-import {publisher} from '../lib/publisher.ts';
+import {publisher, advertising} from '../lib/publisher.ts';
 import '../styles/discovery.css';
 import '../styles/housing.css';
 import { sitePath } from '../lib/site-path.ts';
@@ -64,9 +64,18 @@ const updated = new Intl.DateTimeFormat('ko-KR', { dateStyle: 'medium', timeStyl
     </header>
     {snapshot.kind === 'fixture' && <div class="demo">예시 데이터 · 실제 매매 신고 자료와 다릅니다.</div>}
     <nav class="wrap housing-nav" aria-label="주거 정보"><a href={sitePath('/subscriptions/')}>청약 일정</a><a href={sitePath('/insights/housing/')}>전월세·관리비</a><a href={sitePath('/insights/apartments/')}>매매 순위</a><a href={sitePath('/auctions/')}>공매</a></nav>
-    {isPublic && path!=='/privacy/' && !noindex && <aside class="wrap analytics-note" data-analytics-notice aria-label="방문 분석 선택" hidden>
+    {isPublic && path!=='/privacy/' && !noindex && <aside class="wrap analytics-note" data-analytics-notice aria-label="쿠키 선택" hidden>
+      {advertising ? <>
+        <section>
+          <p>선택한 서비스만 Google에 연결합니다. 거부해도 모든 통계를 볼 수 있습니다. <a href={sitePath('/privacy/')}>자세히 보기</a></p>
+          <label><input type="checkbox" name="analytics"/> 방문 분석 쿠키</label>
+          <label><input type="checkbox" name="ads"/> Google 광고 및 광고 쿠키</label>
+        </section>
+        <div><button type="button" data-answer="deny">모두 거부</button><button type="button" data-answer="selected">선택 저장</button><button type="button" data-answer="allow">모두 허용</button></div>
+      </> : <>
       <p>사이트 개선을 위해 Google 분석 쿠키를 허용할까요? 거부해도 모든 통계를 볼 수 있습니다. <a href={sitePath('/privacy/')}>자세히 보기</a></p>
       <div><button type="button" data-answer="deny">거부</button><button type="button" data-answer="allow">허용</button></div>
+      </>}
     </aside>}
     <main id="main"><slot /></main>
     <footer class="site-footer">

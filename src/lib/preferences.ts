@@ -1,4 +1,4 @@
-type Option = 'analytics' | 'comments';
+type Option = 'analytics' | 'ads' | 'comments';
 const key = (option: Option) => 'apt.' + option + '.v1';
 export function choice(option: Option) {
   try {
