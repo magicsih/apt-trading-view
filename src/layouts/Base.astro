@@ -1,5 +1,7 @@
 ---
 import '../styles/site.css';
+import '../styles/policy.css';
+import {publisher} from '../lib/publisher.ts';
 import '../styles/discovery.css';
 import '../styles/housing.css';
 import { sitePath } from '../lib/site-path.ts';
@@ -23,15 +25,8 @@ const updated = new Intl.DateTimeFormat('ko-KR', { dateStyle: 'medium', timeStyl
 <html lang="ko">
   <head>
     <meta charset="utf-8" />
-    {isPublic && <>
-      <script is:inline>
-        window.dataLayer = window.dataLayer || [];
-        window.dataLayer.push({ 'gtm.start': Date.now(), event: 'gtm.js' });
-        function gtag() { window.dataLayer.push(arguments); }
-        gtag('js', new Date());
-      </script>
-      <script is:inline async src="https://www.googletagmanager.com/gtm.js?id=GTM-NRT3QJ8Z"></script>
-    </>}
+    {isPublic && <meta name="google-adsense-account" content={publisher}/>}
+    <script src="../scripts/privacy.ts"></script>
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{pageTitle}</title>
     <meta name="description" content={description} />
@@ -59,12 +54,22 @@ const updated = new Intl.DateTimeFormat('ko-KR', { dateStyle: 'medium', timeStyl
     </header>
     {snapshot.kind === 'fixture' && <div class="demo">예시 데이터 · 실제 매매 신고 자료와 다릅니다.</div>}
     <nav class="wrap housing-nav" aria-label="주거 정보"><a href={sitePath('/subscriptions/')}>청약 일정</a><a href={sitePath('/insights/housing/')}>전월세·관리비</a><a href={sitePath('/insights/apartments/')}>매매 순위</a><a href={sitePath('/auctions/')}>공매</a></nav>
+    {isPublic && path!=='/privacy/' && !noindex && <aside class="wrap analytics-note" data-analytics-notice aria-label="방문 분석 선택" hidden>
+      <p>사이트 개선을 위해 Google 분석 쿠키를 허용할까요? 거부해도 모든 통계를 볼 수 있습니다. <a href={sitePath('/privacy/')}>자세히 보기</a></p>
+      <div><button type="button" data-answer="deny">거부</button><button type="button" data-answer="allow">허용</button></div>
+    </aside>}
     <main id="main"><slot /></main>
     <footer class="site-footer">
       <div class="wrap footer-inner">
         <div><strong>{brand}</strong><p>서울 아파트 매매 신고 자료를 계약일 기준으로 집계합니다.</p></div>
         <div><a href={SOURCE_LINK}>서울시 부동산 실거래가 정보</a><p>데이터 수집 <time datetime={snapshot.collectedAt}>{updated} (KST)</time></p></div>
       </div>
+      <nav class="wrap info-nav" aria-label="사이트 안내">
+        <a href={sitePath('/about/')}>서비스 소개</a>
+        <a href={sitePath('/methodology/')}>출처와 계산 방법</a>
+        <a href={sitePath('/contact/')}>문의와 정정 요청</a>
+        <a href={sitePath('/privacy/')}>개인정보처리방침 및 쿠키 설정</a>
+      </nav>
     </footer>
   </body>
 </html>

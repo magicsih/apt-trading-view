@@ -11,6 +11,6 @@
     { "id": "snapshot-history", "core": true, "paths": ["src/lib/archive.ts", "scripts/housing-archive.ts", "src/lib/github-archive.ts", "src/lib/market-publication.ts", "scripts/market-archive.ts", "scripts/pages-evidence.ts", ".github/workflows/github-pages.yml"] },
     { "id": "market-rankings", "core": true, "paths": ["src/lib/rankings.ts", "src/lib/housing-ranks.ts", "src/lib/apartment-rankings.ts", "src/components/DistrictRankChart.astro", "src/components/ApartmentRankingTable.astro", "src/pages/insights/apartments.astro", "src/pages/index.astro"] },
     { "id": "apartment-comments", "core": true, "paths": ["src/components/ApartmentComments.astro", "src/pages/apt/**"] },
-    { "id": "web-analytics", "core": true, "paths": ["src/layouts/Base.astro"] }
+    { "id": "web-analytics", "core": true, "paths": ["src/layouts/Base.astro", "src/pages/about.astro", "src/pages/contact.astro", "src/pages/methodology.astro", "src/pages/privacy.astro", "src/styles/policy.css", "src/lib/ads.ts", "src/lib/publisher.ts", "src/lib/preferences.ts", "src/scripts/privacy.ts", "src/components/ManualAd.astro", "public/ads.txt"] }
   ]
 }
