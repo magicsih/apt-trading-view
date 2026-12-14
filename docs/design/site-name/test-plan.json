@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "level": "L1",
-  "baseline": null,
+  "baseline": "ca134edeb82ea20c91ec9c234114fd8f3576489b",
   "changedFeatures": [
     "search-indexing"
   ],
