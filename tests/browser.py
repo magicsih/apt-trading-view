@@ -158,6 +158,15 @@ def verify(browser, base, viewport, live, screenshots, site_url, comments):
     page.on("pageerror", lambda error: errors.append(str(error)))
     page.goto(base)
     assert not comment_requests and not analytics_requests and not ads
+    site = json.loads(page.locator('script[type="application/ld+json"]').text_content())
+    assert site == {
+        "@context": "https://schema.org",
+        "@type": "WebSite",
+        "name": "서울 아파트 차트",
+        "alternateName": [urlsplit(site_url).hostname],
+        "url": f"{site_url}/",
+    }, site
+    expect(page.locator('meta[property="og:site_name"]')).to_have_attribute("content", "서울 아파트 차트")
     expect(page.locator('meta[name="google-adsense-account"]')).to_have_count(1 if live else 0)
     expect(page.locator(".manual-ad,ins.adsbygoogle")).to_have_count(0)
     if live:
@@ -333,6 +342,7 @@ def verify(browser, base, viewport, live, screenshots, site_url, comments):
     assert nojs.evaluate("document.documentElement.scrollWidth === innerWidth")
     crumbs = json.loads(nojs.locator('script[type="application/ld+json"]').text_content())
     assert crumbs["@type"] == "BreadcrumbList"
+    expect(nojs.locator('meta[property="og:site_name"]')).to_have_attribute("content", "서울 아파트 차트")
     assert [crumb["position"] for crumb in crumbs["itemListElement"]] == [1, 2, 3, 4]
     assert crumbs["itemListElement"][-1]["item"] == canonical
     assert crumbs["itemListElement"][-2]["name"] in nojs.title()
