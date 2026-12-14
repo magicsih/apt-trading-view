@@ -18,6 +18,9 @@ const parent = path.startsWith('/auctions/') ? ['서울 아파트 공매','/auct
  path.startsWith('/reports/') ? ['거래 통계','/insights/'] : null;
 const crumbs = [ ['서울',sitePath('/')], ...(parent && parent[1]!==path ? [[parent[0],sitePath(parent[1] as `/${string}`)]] : []), [title,Astro.url.pathname]];
 const schema = JSON.stringify({'@context':'https://schema.org','@type':'BreadcrumbList', itemListElement:crumbs.map(([name,url],i)=>({'@type':'ListItem',position:i+1,name,item:new URL(url,Astro.site).href}))}).replaceAll('<','\\u003c');
+const home = new URL(sitePath('/'), Astro.site);
+// Google 검색 결과의 사이트 이름은 홈의 WebSite 정보로 정한다. 마지막 대체 이름은 하위 도메인이다.
+const website = JSON.stringify({'@context':'https://schema.org','@type':'WebSite',name:brand,alternateName:[home.hostname],url:home.href}).replaceAll('<','\\u003c');
 const image = new URL('share.jpg',canonical);
 const updated = new Intl.DateTimeFormat('ko-KR', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Seoul' }).format(new Date(snapshot.collectedAt));
 ---
@@ -43,11 +46,13 @@ const updated = new Intl.DateTimeFormat('ko-KR', { dateStyle: 'medium', timeStyl
     <link rel="icon" type="image/png" sizes="48x48" href={sitePath('/favicon.png')} />
     <link rel="canonical" href={canonical} />
     <meta property="og:type" content="website" />
+    <meta property="og:site_name" content={brand} />
     <meta property="og:title" content={pageTitle} />
     <meta property="og:description" content={description} />
     <meta property="og:image" content={image}/>
     <meta property="og:image:alt" content={title}/>
     <meta name="twitter:card" content="summary_large_image"/>
+    {path==='/' && <script type="application/ld+json" is:inline set:html={website}></script>}
     {path!=='/' && !/^\/apt\/[^/]+\/$/.test(path) && <script type="application/ld+json" is:inline set:html={schema}></script>}
     <meta property="og:url"  content={canonical} />
     {(!isPublic || noindex) && <meta name="robots" content="noindex, nofollow" />}
