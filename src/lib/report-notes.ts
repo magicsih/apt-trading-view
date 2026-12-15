@@ -35,6 +35,7 @@ const districtFields: Record<string, (rows: readonly NoteTrade[], prev: readonly
   count: (rows) => count(rows.length),
   prev: (_, prev) => count(prev.length),
   band: bandPrice,
+  move: (rows, prev) => (rows.length === prev.length ? null : rows.length > prev.length ? '늘었습니다' : '줄었습니다'),
 };
 const apartmentFields: Record<string, (rows: readonly NoteTrade[]) => string | null> = {
   name: (rows) => rows[0].name,
@@ -110,7 +111,7 @@ const bulk = (prev: string) =>
 export const reportNotes: Record<string, readonly (readonly string[])[]> = {
   '2026-07': [
     [
-      '중랑구 거래가 6월 {gu:11260:prev}건에서 {gu:11260:count}건으로 늘었습니다.',
+      '중랑구 거래는 6월 {gu:11260:prev}건에서 {gu:11260:count}건으로 {gu:11260:move}.',
       `이 가운데 {apt:${SEIJIUM}:count}건은 {apt:${SEIJIUM}:name}에서 {apt:${SEIJIUM}:day} 하루에 계약된 전용 {apt:${SEIJIUM}:area} 매매이고, {apt:${SEIJIUM}:directText}.`,
     ],
     [`동작구 {apt:${HANGANG}:name}에서도 {apt:${HANGANG}:day} 하루에 계약된 전용 {apt:${HANGANG}:area} 매매 {apt:${HANGANG}:count}건이 신고됐고, {apt:${HANGANG}:directText}.`],
@@ -121,11 +122,11 @@ export const reportNotes: Record<string, readonly (readonly string[])[]> = {
   ],
   '2026-08': [
     [
-      '중랑구는 7월 {gu:11260:prev}건에서 {gu:11260:count}건으로 줄었습니다.',
+      '중랑구 거래는 7월 {gu:11260:prev}건에서 {gu:11260:count}건으로 {gu:11260:move}.',
       '7월 숫자에는 세이지움태릉입구역 한 단지에서 같은 날 계약된 매매가 많이 들어 있었습니다.',
       `8월에는 {apt:${SANGBONG}:name}에서 {apt:${SANGBONG}:day} 하루에 계약된 전용 {apt:${SANGBONG}:area} 매매 {apt:${SANGBONG}:count}건이 신고됐고, {apt:${SANGBONG}:directText}.`,
     ],
-    ['노원구도 7월 {gu:11350:prev}건에서 {gu:11350:count}건으로 줄었습니다.'],
+    ['노원구 거래는 7월 {gu:11350:prev}건에서 {gu:11350:count}건으로 {gu:11350:move}.'],
     [
       bulk('7월'),
       '전용 84㎡대 {bandCount}건의 중위가는 {band}이고, 7월은 {prevBand}이었습니다.',
@@ -133,7 +134,7 @@ export const reportNotes: Record<string, readonly (readonly string[])[]> = {
   ],
   '2026-09': [
     [
-      '송파구 거래가 8월 {gu:11710:prev}건에서 {gu:11710:count}건으로 늘었습니다.',
+      '송파구 거래는 8월 {gu:11710:prev}건에서 {gu:11710:count}건으로 {gu:11710:move}.',
       `이 가운데 {apt:${SONGPA}:count}건은 {apt:${SONGPA}:name}에서 {apt:${SONGPA}:day} 하루에 계약된 전용 {apt:${SONGPA}:area} 매매이고, {apt:${SONGPA}:directText}.`,
     ],
     [`은평구 {apt:${MIGA}:name}에서도 {apt:${MIGA}:day} 하루에 계약된 전용 {apt:${MIGA}:area} 매매 {apt:${MIGA}:count}건이 신고됐고, {apt:${MIGA}:directText}.`],
@@ -144,7 +145,7 @@ export const reportNotes: Record<string, readonly (readonly string[])[]> = {
   ],
   '2026-10': [
     [
-      '동대문구 거래가 9월 {gu:11230:prev}건에서 {gu:11230:count}건으로 늘었습니다.',
+      '동대문구 거래는 9월 {gu:11230:prev}건에서 {gu:11230:count}건으로 {gu:11230:move}.',
       `이 가운데 {apt:${EDGAR}:count}건은 {apt:${EDGAR}:name}에서 {apt:${EDGAR}:day} 하루에 계약된 전용 {apt:${EDGAR}:area} 매매이고, {apt:${EDGAR}:directText}.`,
       `이 단지 거래의 중위가는 {apt:${EDGAR}:median}입니다.`,
     ],

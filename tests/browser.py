@@ -199,7 +199,7 @@ def verify_guides(browser, base, viewport, live, site_url):
     page.locator("[data-phase]").first.click()
     expect(guide_link("subscription")).to_have_count(1)
     if live:
-        checked = 0
+        checked = compared = 0
         page.goto(f"{base}/insights/")
         months = page.locator('a[href*="/reports/"]').evaluate_all("a => [...new Set(a.map(x => x.getAttribute('href')))]")
         for href in months:
@@ -209,10 +209,11 @@ def verify_guides(browser, base, viewport, live, site_url):
             checked += 1
             text = page.locator(".report-note").inner_text()
             assert not page.evaluate(SPLIT_NUMBERS, ".report-note p"), href
-            for name, value in re.findall(r"(\S+구)(?:는|도)? (?:거래가 )?\d+월 [\d,]+건에서 ([\d,]+)건으로", text):
+            for name, value in re.findall(r"([가-힣]+구) 거래는 \d+월 [\d,]+건에서 ([\d,]+)건으로", text):
                 row = page.locator(".data-row", has=page.get_by_role("link", name=name, exact=True))
                 expect(row.locator("span").first).to_have_text(value.replace(",", "") + "건")
-        assert checked, "해설이 있는 월간 리포트가 없습니다"
+                compared += 1
+        assert checked and compared >= checked, (checked, compared)
     context.close()
     print(f"{browser.browser_type.name} {viewport['width']}px 해설 글 검사 통과", flush=True)
 
