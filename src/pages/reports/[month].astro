@@ -32,7 +32,7 @@ const diff = count - prev;
         {prev > 0 &&
           (diff === 0
             ? '거래 건수는 전월과 같습니다.'
-            : `전월보다 ${Math.abs(diff)}건(${((Math.abs(diff) * 100) / prev).toFixed(1)}%) ${diff > 0 ? '늘었습니다.' : '줄었습니다.'}`)}{' '}
+            : `전월보다 ${Math.abs(diff).toLocaleString('ko-KR')}건(${((Math.abs(diff) * 100) / prev).toFixed(1)}%) ${diff > 0 ? '늘었습니다.' : '줄었습니다.'}`)}{' '}
         {DISTRICTS[regions[0].code]}의 거래 비중은 {((100 * regions[0].count) / count).toFixed(1)}%입니다.
       </p>
     </section>

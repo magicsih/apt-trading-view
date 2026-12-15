@@ -11,6 +11,12 @@
   padding-left: 1.3em;
   color: var(--muted);
 }
+.explainer ul {
+  list-style: disc;
+}
+.explainer ol {
+  list-style: decimal;
+}
 .explainer li + li {
   margin-top: 0.35em;
 }
@@ -26,7 +32,7 @@
   border-collapse: collapse;
   font-size: 0.92rem;
   line-height: 1.5;
-  white-space: nowrap;
+  word-break: keep-all;
 }
 .explainer caption {
   text-align: left;
@@ -38,6 +44,17 @@
   border-bottom: 1px solid var(--line);
   text-align: left;
   font-weight: 400;
+  /* 사이트 표의 overflow-wrap: anywhere는 좁은 칸에서 '70/7/건'처럼 글자 단위로 끊는다. */
+  overflow-wrap: normal;
+}
+@media (max-width: 640px) {
+  .explainer table :is(th, td) {
+    padding: 7px 6px;
+  }
+}
+.explainer caption small {
+  font-weight: 400;
+  color: var(--muted);
 }
 .explainer table thead th {
   font-weight: 650;
