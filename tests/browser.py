@@ -136,6 +136,21 @@ GUIDES = {
 }
 
 
+# 쉼표나 소수점이 든 숫자가 두 줄로 나뉜 경우를 찾는다. WebKit은 keep-all에서 '4,/488'처럼 끊는다.
+SPLIT_NUMBERS = """selector => [...document.querySelectorAll(selector)].flatMap(el => {
+  const found = [], walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+  for (let node; (node = walker.nextNode());) {
+    for (const m of node.data.matchAll(/\\d+(?:[.,]\\d+)+/g)) {
+      const range = document.createRange();
+      range.setStart(node, m.index);
+      range.setEnd(node, m.index + m[0].length);
+      if (new Set([...range.getClientRects()].map(r => Math.round(r.top))).size > 1) found.push(m[0]);
+    }
+  }
+  return found;
+})"""
+
+
 def verify_guides(browser, base, viewport, live, site_url):
     """해설 글은 JavaScript 없이 읽히고, 홈과 관련 화면에서 연결되며, 월간 해설 수치는 같은 리포트 표와 맞아야 한다."""
     root = urlsplit(base).path
@@ -161,6 +176,8 @@ def verify_guides(browser, base, viewport, live, site_url):
         assert sources.count() >= 2 and all(h.startswith("https://") for h in sources.evaluate_all("a => a.map(x => x.href)"))
         expect(page.get_by_role("navigation", name="다른 해설").locator("a")).to_have_count(len(GUIDES) - 1)
         expect(page.locator("table").first).to_be_visible()
+        assert page.locator("article tr").evaluate_all("rows => rows.every(r => getComputedStyle(r).display === 'table-row')"), slug
+        assert not page.evaluate(SPLIT_NUMBERS, "article p, article li, article td"), slug
         assert page.evaluate("document.documentElement.scrollWidth === innerWidth")
         if live:
             # 예시로 든 단지, 공매, 청약 화면이 같은 빌드에 있어야 글의 링크가 끊기지 않는다.
@@ -191,6 +208,7 @@ def verify_guides(browser, base, viewport, live, site_url):
                 continue
             checked += 1
             text = page.locator(".report-note").inner_text()
+            assert not page.evaluate(SPLIT_NUMBERS, ".report-note p"), href
             for name, value in re.findall(r"(\S+구)(?:는|도)? (?:거래가 )?\d+월 [\d,]+건에서 ([\d,]+)건으로", text):
                 row = page.locator(".data-row", has=page.get_by_role("link", name=name, exact=True))
                 expect(row.locator("span").first).to_have_text(value.replace(",", "") + "건")

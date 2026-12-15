@@ -4,6 +4,7 @@ import Base from '../../layouts/Base.astro';
 import { reports, price } from '../../lib/discovery.ts';
 import { DISTRICTS } from '../../lib/market.ts';
 import { guideUrl } from '../../lib/guides.ts';
+import { escapeHtml, keepNumbers } from '../../lib/line-break.ts';
 import { sitePath } from '../../lib/site-path.ts';
 export function getStaticPaths() {
   return reports.map((r) => ({ params: { month: r.month }, props: r }));
@@ -38,7 +39,7 @@ const diff = count - prev;
     {note.length > 0 && (
       <section class="report-note" aria-labelledby="report-note-heading">
         <h2 id="report-note-heading">이달 거래에서 확인한 것</h2>
-        {note.map((paragraph) => <p>{paragraph}</p>)}
+        {note.map((paragraph) => <p set:html={keepNumbers(escapeHtml(paragraph))} />)}
         <p class="chart-note">
           신고 자료로 확인되는 사실만 적었습니다. 같은 날 여러 건이 계약된 이유는 자료에 나오지 않습니다.
         </p>

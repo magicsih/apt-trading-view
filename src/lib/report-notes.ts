@@ -4,18 +4,21 @@ import { marketStats } from './search.ts';
 type NoteTrade = Pick<Trade, 'apartmentId' | 'name' | 'area' | 'date' | 'price' | 'type'>;
 export type NoteMonth = ReturnType<typeof noteMonth>;
 
+// 한 단지에서 같은 날 이만큼 이상 계약된 매매는 한꺼번에 계약된 거래로 보고 따로 센다.
+export const BULK_DAY = 50;
+function withoutBulk(rows: readonly NoteTrade[]) {
+  const days = Map.groupBy(rows, (r) => r.apartmentId + '|' + r.date);
+  return rows.filter((r) => days.get(r.apartmentId + '|' + r.date)!.length < BULK_DAY);
+}
+
 // 월간 리포트 해설의 {자리표시}를 같은 빌드의 거래 자료로 채운다. 숫자를 손으로 적지 않아 해설과 표가 어긋나지 않는다.
 export function noteMonth(rows: readonly NoteTrade[], prevRows: readonly NoteTrade[]) {
-  return { rows, prevRows, byApt: Map.groupBy(rows, (r) => r.apartmentId) };
+  return { rows, prevRows, byApt: Map.groupBy(rows, (r) => r.apartmentId), rest: withoutBulk(rows).length, restPrev: withoutBulk(prevRows).length };
 }
 
 const count = (value: number) => value.toLocaleString('ko-KR');
 const won = (value: number | null) => (value === null ? null : formatPrice(Math.round(value)) + '원');
 const inDistrict = (rows: readonly NoteTrade[], code: string) => rows.filter((r) => r.apartmentId.startsWith(code + '-'));
-function without(rows: readonly NoteTrade[], ids: string) {
-  const skip = new Set(ids.split('+').filter(Boolean));
-  return rows.filter((r) => !skip.has(r.apartmentId));
-}
 function change(now: number, before: number) {
   if (!before) return null;
   const diff = now - before;
@@ -64,12 +67,9 @@ function resolve(token: string, m: NoteMonth): string | null {
     case 'band': return bandPrice(m.rows);
     case 'prevBand': return bandPrice(m.prevRows);
     case 'bandCount': return count(band84(m.rows).count);
-    case 'rest': return count(without(m.rows, key).length);
-    case 'restPrev': return count(without(m.prevRows, key).length);
-    case 'restChange': {
-      const [now, before = ''] = key.split('|');
-      return change(without(m.rows, now).length, without(m.prevRows, before).length);
-    }
+    case 'bulkRest': return count(m.rest);
+    case 'bulkRestPrev': return count(m.restPrev);
+    case 'bulkChange': return change(m.rest, m.restPrev);
     case 'gu':
       if (field in districtFields) return districtFields[field](inDistrict(m.rows, key), inDistrict(m.prevRows, key));
       break;
@@ -105,8 +105,8 @@ const SANGBONG = '11260-5b4c0a006449d3ba64b6';
 const SONGPA = '11710-92be90ddfd2bfe1ada69';
 const MIGA = '11380-0d40e6996839265a5799';
 const EDGAR = '11230-f108ded45430499db368';
-const bulk = (ids: string, label: string) =>
-  `한 단지에서 같은 날 계약된 매매가 50건 이상인 경우를 빼면 이번 달 매매는 {rest:${ids}}건이고, ${label}`;
+const bulk = (prev: string) =>
+  `한 단지에서 같은 날 계약된 매매가 ${BULK_DAY}건 이상인 경우를 빼면 이번 달 매매는 {bulkRest}건이고, 같은 기준으로 센 ${prev}({bulkRestPrev}건)보다 {bulkChange}`;
 export const reportNotes: Record<string, readonly (readonly string[])[]> = {
   '2026-07': [
     [
@@ -115,7 +115,7 @@ export const reportNotes: Record<string, readonly (readonly string[])[]> = {
     ],
     [`동작구 {apt:${HANGANG}:name}에서도 {apt:${HANGANG}:day} 하루에 계약된 전용 {apt:${HANGANG}:area} 매매 {apt:${HANGANG}:count}건이 신고됐고, {apt:${HANGANG}:directText}.`],
     [
-      bulk(`${SEIJIUM}+${HANGANG}`, `6월보다 {restChange:${SEIJIUM}+${HANGANG}|}`),
+      bulk('6월'),
       '전용 84㎡대 {bandCount}건의 중위가는 {band}이고, 6월은 {prevBand}이었습니다.',
     ],
   ],
@@ -127,7 +127,7 @@ export const reportNotes: Record<string, readonly (readonly string[])[]> = {
     ],
     ['노원구도 7월 {gu:11350:prev}건에서 {gu:11350:count}건으로 줄었습니다.'],
     [
-      bulk(SANGBONG, `같은 기준으로 센 7월({restPrev:${SEIJIUM}+${HANGANG}}건)보다 {restChange:${SANGBONG}|${SEIJIUM}+${HANGANG}}`),
+      bulk('7월'),
       '전용 84㎡대 {bandCount}건의 중위가는 {band}이고, 7월은 {prevBand}이었습니다.',
     ],
   ],
@@ -138,7 +138,7 @@ export const reportNotes: Record<string, readonly (readonly string[])[]> = {
     ],
     [`은평구 {apt:${MIGA}:name}에서도 {apt:${MIGA}:day} 하루에 계약된 전용 {apt:${MIGA}:area} 매매 {apt:${MIGA}:count}건이 신고됐고, {apt:${MIGA}:directText}.`],
     [
-      bulk(`${SONGPA}+${MIGA}`, `같은 기준으로 센 8월({restPrev:${SANGBONG}}건)보다 {restChange:${SONGPA}+${MIGA}|${SANGBONG}}`),
+      bulk('8월'),
       '전용 84㎡대 {bandCount}건의 중위가는 {band}이고, 8월은 {prevBand}이었습니다.',
     ],
   ],
@@ -149,7 +149,7 @@ export const reportNotes: Record<string, readonly (readonly string[])[]> = {
       `이 단지 거래의 중위가는 {apt:${EDGAR}:median}입니다.`,
     ],
     [
-      bulk(EDGAR, `같은 기준으로 센 9월({restPrev:${SONGPA}+${MIGA}}건)보다 {restChange:${EDGAR}|${SONGPA}+${MIGA}}`),
+      bulk('9월'),
       '전용 84㎡대 {bandCount}건의 중위가는 {band}이고, 9월은 {prevBand}이었습니다.',
     ],
   ],

@@ -1,17 +1,19 @@
 ---
 import Base from '../layouts/Base.astro';
 import { guides, guideTitle, guideUrl, type GuideSlug } from '../lib/guides.ts';
+import { keepNumbers } from '../lib/line-break.ts';
 import { sitePath } from '../lib/site-path.ts';
 import '../styles/explainer.css';
 interface Props { slug: GuideSlug; description: string; written: string; dataDate: string; sources: { name: string; url: string }[] }
 const { slug, description, written, dataDate, sources } = Astro.props;
+const body = keepNumbers(await Astro.slots.render('default'));
 ---
 <Base title={guideTitle(slug)} description={description}>
   <article class="wrap policy explainer">
     <a href={sitePath('/guides/')}>부동산 자료 읽는 법</a>
     <h1>{guideTitle(slug)}</h1>
     <p class="explainer-meta">작성 <time datetime={written}>{written}</time> · 예시는 {dataDate} 수집 자료 기준입니다.</p>
-    <slot />
+    <Fragment set:html={body} />
     <section>
       <h2>출처</h2>
       <ul>{sources.map(({ name, url }) => <li><a href={url} rel="noopener">{name}</a></li>)}</ul>

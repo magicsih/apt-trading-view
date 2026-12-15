@@ -28,6 +28,7 @@ button, select { cursor: pointer; }
 button:disabled, select:disabled { cursor: default; }
 input:focus-visible, select:focus-visible, a:focus-visible, button:focus-visible { outline: 3px solid #4389db; outline-offset: 3px; }
 section[id], div[id] { scroll-margin-top: 24px; }
+.nobr { white-space: nowrap; }
 .sr-only, .skip:not(:focus) { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; }
 .skip:focus { position: fixed; top: 8px; left: 8px; z-index: 5; background: white; padding: 8px 12px; }
 .wrap { width: min(1180px, calc(100% - 64px)); margin-inline: auto; }

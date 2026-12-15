@@ -90,7 +90,7 @@ const peak = Math.max(1, ...volumes.monthly.map(({ count }) => count));
     <section class="housing box" aria-labelledby="home-guides">
       <h2 id="home-guides">부동산 자료 읽는 법</h2>
       <p>신고 기한, 해제 거래, 신규와 갱신 계약처럼 숫자를 읽기 전에 알아 둘 점을 실제 서울 거래로 설명합니다.</p>
-      {guides.map((g) => <a class="notice-row" href={guideUrl(g.slug)}><strong>{g.title}</strong><span>{g.summary}</span></a>)}
+      {guides.map((g) => <a class="notice-row guide-row" href={guideUrl(g.slug)}><strong>{g.title}</strong><span>{g.summary}</span></a>)}
     </section>
     <section id="districts"  class="districts">
       <div class="section-heading"><h2>지역별 단지 찾기</h2><p>서울 25개 구 · {directory.length.toLocaleString('ko-KR')}개 단지</p></div>
@@ -100,3 +100,11 @@ const peak = Math.max(1, ...volumes.monthly.map(({ count }) => count));
     </section>
   </div>
 </Base>
+<style>
+  /* 해설 요약은 제목 바로 아래에 두어 데스크톱에서도 함께 읽히게 한다. */
+  .housing .guide-row {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+  }
+</style>

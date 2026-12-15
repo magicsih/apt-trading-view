@@ -13,12 +13,19 @@ test('자리표시는 같은 달 자료의 건수, 중위가와 단지 거래로
   assert.deepEqual(renderNote([
     ['서울 매매는 {count}건으로 전월보다 {change}', '전체 중위가는 {median}입니다.'],
     ['{apt:11230-new:name}은 {apt:11230-new:day} 하루에 {apt:11230-new:count}건, 전용 {apt:11230-new:area}가 모두 직거래({apt:11230-new:direct}건)였습니다.'],
-    ['이 단지를 빼면 {rest:11230-new}건이고 전월({restPrev:}건)보다 {restChange:11230-new|}', '동대문구는 {gu:11230:prev}건에서 {gu:11230:count}건이 됐습니다.'],
+    ['동대문구는 {gu:11230:prev}건에서 {gu:11230:count}건이 됐습니다.'],
   ], month), [
     '서울 매매는 8건으로 전월보다 6건(300.0%) 늘었습니다. 전체 중위가는 6억 7,150만원입니다.',
     '새단지은 10월 8일 하루에 4건, 전용 16~36㎡가 모두 직거래(4건)였습니다.',
-    '이 단지를 빼면 4건이고 전월(2건)보다 2건(100.0%) 늘었습니다. 동대문구는 1건에서 7건이 됐습니다.',
+    '동대문구는 1건에서 7건이 됐습니다.',
   ]);
+});
+
+test('한 단지에서 같은 날 50건 이상 계약된 매매만 빼고 이번 달과 전월을 같은 기준으로 센다', () => {
+  const day = (n: number, apartmentId: string, date: string) => Array.from({ length: n }, () => ({ ...t, apartmentId, date }));
+  const now = [...day(50, '11230-new', '2026-10-08'), ...day(49, '11230-near', '2026-10-09'), ...day(3, '11230-new', '2026-10-20'), ...day(10, '11230-a', '2026-10-10')];
+  const before = [...day(60, '11710-old', '2026-09-18'), ...day(40, '11710-b', '2026-09-02')];
+  assert.deepEqual(renderNote([['{bulkRest}건, 전월 {bulkRestPrev}건, {bulkChange}']], noteMonth(now, before)), ['62건, 전월 40건, 22건(55.0%) 늘었습니다.']);
 });
 
 test('서울 전체 84㎡대 중위가는 이번 달과 전월을 따로 채우고, 3건 미만이면 문장을 뺀다', () => {

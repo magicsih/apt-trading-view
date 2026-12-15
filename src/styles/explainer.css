@@ -33,18 +33,20 @@
   font-weight: 650;
   padding-bottom: 6px;
 }
-.explainer th,
-.explainer td {
+.explainer table :is(th, td) {
   padding: 7px 10px;
   border-bottom: 1px solid var(--line);
   text-align: left;
+  font-weight: 400;
 }
-.explainer td.num,
-.explainer th.num {
+.explainer table thead th {
+  font-weight: 650;
+}
+.explainer table .num {
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
-.explainer tr.mark td {
+.explainer tr.is-example td {
   background: var(--blue-soft);
 }
 .explainer-next {
@@ -55,14 +57,14 @@
 .explainer-next h2 {
   margin-bottom: 4px;
 }
-.explainer-list {
+.explainer .explainer-list {
   display: grid;
   gap: 12px;
   margin: 20px 0;
   padding: 0;
   list-style: none;
 }
-.explainer-list a {
+.explainer .explainer-list a {
   display: block;
   border: 1px solid var(--line);
   border-radius: 14px;
@@ -70,12 +72,12 @@
   background: var(--paper);
   text-decoration: none;
 }
-.explainer-list strong {
+.explainer .explainer-list strong {
   display: block;
   color: var(--ink);
   font-size: 1.08rem;
 }
-.explainer-list span {
+.explainer .explainer-list span {
   color: var(--muted);
   font-weight: 400;
 }
