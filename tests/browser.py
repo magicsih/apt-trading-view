@@ -1,6 +1,7 @@
 from contextlib import contextmanager
 import argparse
 import json
+import re
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -127,6 +128,77 @@ def verify_insights(context, base, live):
     page.close()
 
 
+GUIDES = {
+    "sales-price": "아파트 매매 실거래가 읽는 법",
+    "rent": "전월세 실거래 자료 읽는 법",
+    "public-auction": "온비드 아파트 공매 기초",
+    "subscription": "청약 공고와 경쟁률 보는 법",
+}
+
+
+def verify_guides(browser, base, viewport, live, site_url):
+    """해설 글은 JavaScript 없이 읽히고, 홈과 관련 화면에서 연결되며, 월간 해설 수치는 같은 리포트 표와 맞아야 한다."""
+    root = urlsplit(base).path
+    context = browser.new_context(viewport=viewport, locale="ko-KR", java_script_enabled=False)
+    context.set_default_timeout(8000)
+    page = context.new_page()
+    page.goto(base)
+    home = page.get_by_role("region", name="부동산 자료 읽는 법")
+    expect(home.get_by_role("link")).to_have_count(len(GUIDES))
+    home.get_by_role("link", name=GUIDES["sales-price"]).click()
+    expect(page.get_by_role("heading", level=1)).to_have_text(GUIDES["sales-price"])
+    page.goto(f"{base}/guides/")
+    expect(page.get_by_role("heading", level=1)).to_have_text("부동산 자료 읽는 법")
+    expect(page.locator(".explainer-list a")).to_have_count(len(GUIDES))
+    for slug, title in GUIDES.items():
+        page.goto(f"{base}/guides/{slug}/")
+        expect(page.get_by_role("heading", level=1)).to_have_text(title)
+        assert title in page.title()
+        expect(page.locator('link[rel="canonical"]')).to_have_attribute("href", f"{site_url}/guides/{slug}/")
+        crumbs = json.loads(page.locator('script[type="application/ld+json"]').text_content())
+        assert [c["name"] for c in crumbs["itemListElement"]][1:] == ["부동산 자료 읽는 법", title], crumbs
+        sources = page.locator("section", has=page.get_by_role("heading", name="출처", exact=True)).locator("a")
+        assert sources.count() >= 2 and all(h.startswith("https://") for h in sources.evaluate_all("a => a.map(x => x.href)"))
+        expect(page.get_by_role("navigation", name="다른 해설").locator("a")).to_have_count(len(GUIDES) - 1)
+        expect(page.locator("table").first).to_be_visible()
+        assert page.evaluate("document.documentElement.scrollWidth === innerWidth")
+        if live:
+            # 예시로 든 단지, 공매, 청약 화면이 같은 빌드에 있어야 글의 링크가 끊기지 않는다.
+            links = page.locator("article a").evaluate_all("a => a.map(x => x.getAttribute('href'))")
+            for href in {h for h in links if h.startswith(root + "/")}:
+                assert page.request.get(urljoin(base + "/", href)).status == 200, href
+    guide_link = lambda slug: page.locator(f'main a[href="{root}/guides/{slug}/"]')
+    page.goto(f"{base}/insights/")
+    page.locator('a[href*="/reports/"]').first.click()
+    expect(guide_link("sales-price")).to_have_count(1)
+    if not live:
+        expect(page.locator(".report-note")).to_have_count(0)
+    page.goto(f"{base}/auctions/")
+    expect(guide_link("public-auction")).to_have_count(1)
+    page.locator("#bid-list a").first.click()
+    expect(guide_link("public-auction")).to_have_count(1)
+    page.goto(f"{base}/subscriptions/")
+    expect(guide_link("subscription")).to_have_count(1)
+    page.locator("[data-phase]").first.click()
+    expect(guide_link("subscription")).to_have_count(1)
+    if live:
+        checked = 0
+        page.goto(f"{base}/insights/")
+        months = page.locator('a[href*="/reports/"]').evaluate_all("a => [...new Set(a.map(x => x.getAttribute('href')))]")
+        for href in months:
+            page.goto(urljoin(base + "/", href))
+            if not page.locator(".report-note").count():
+                continue
+            checked += 1
+            text = page.locator(".report-note").inner_text()
+            for name, value in re.findall(r"(\S+구)(?:는|도)? (?:거래가 )?\d+월 [\d,]+건에서 ([\d,]+)건으로", text):
+                row = page.locator(".data-row", has=page.get_by_role("link", name=name, exact=True))
+                expect(row.locator("span").first).to_have_text(value.replace(",", "") + "건")
+        assert checked, "해설이 있는 월간 리포트가 없습니다"
+    context.close()
+    print(f"{browser.browser_type.name} {viewport['width']}px 해설 글 검사 통과", flush=True)
+
+
 def verify(browser, base, viewport, live, screenshots, site_url, comments):
     touch = viewport["width"] < 640
     context = browser.new_context(viewport=viewport, locale="ko-KR", has_touch=touch, is_mobile=touch)
@@ -177,7 +249,7 @@ def verify(browser, base, viewport, live, screenshots, site_url, comments):
         page.reload()
         expect(page.locator('[data-analytics-notice]')).to_be_hidden()
         assert not analytics_requests
-    for section in ["서비스 소개", "출처와 계산 방법", "문의와 정정 요청", "개인정보처리방침 및 쿠키 설정"]:
+    for section in ["서비스 소개", "출처와 계산 방법", "부동산 자료 읽는 법", "문의와 정정 요청", "개인정보처리방침 및 쿠키 설정"]:
         page.get_by_role("navigation",name="사이트 안내").get_by_role("link",name=section).click()
         expect(page.locator("main h1")).to_be_visible()
         assert page.evaluate("document.documentElement.scrollWidth === innerWidth")
@@ -369,6 +441,7 @@ def verify(browser, base, viewport, live, screenshots, site_url, comments):
                 sitemap_urls.add(link)
         assert len(sitemap_urls)>12000
         assert {f"{site_url}/insights/", f"{site_url}/insights/apartments/", canonical} <= sitemap_urls
+        assert {f"{site_url}/guides/"} | {f"{site_url}/guides/{slug}/" for slug in GUIDES} <= sitemap_urls
     nojs.goto(f"{base}/insights/apartments/")
     expect(nojs.get_by_role("heading", level=1)).to_have_text("서울 아파트 단지 순위")
     expect(nojs.locator(".apartment-ranking")).to_have_count(7)
@@ -396,6 +469,7 @@ def verify(browser, base, viewport, live, screenshots, site_url, comments):
     nojs.locator('a[href*="/reports/"]').first.click()
     expect(nojs.locator(".discover .data-row")).to_have_count(25)
     nojs.goto(canonical.replace(site_url, base))
+    expect(nojs.get_by_role("link", name="직거래와 해제 거래를 읽는 법")).to_have_attribute("href", urlsplit(base).path + "/guides/sales-price/")
     nojs.locator(".area-trade-summary a").first.click()
     expect(nojs.locator(".discover h1")).to_contain_text("㎡ 실거래가")
     assert nojs.evaluate("document.documentElement.scrollWidth === innerWidth")
@@ -458,6 +532,7 @@ def verify(browser, base, viewport, live, screenshots, site_url, comments):
     for kind in ["전세", "월세"]:
         page.locator(f'[data-tab="{kind}"]').click()
         expect(page.locator(f'[data-panel="{kind}"] tbody tr').first).to_be_visible()
+        expect(page.locator(f'[data-panel="{kind}"]').get_by_role("link", name="신규 계약과 갱신 계약을 나눠 보는 법")).to_have_attribute("href", urlsplit(base).path + "/guides/rent/")
         assert page.evaluate("document.documentElement.scrollWidth === innerWidth")
     page.locator('[data-tab="관리비"]').click()
     expect(page.get_by_role("heading", name="월별 공용관리비")).to_be_visible()
@@ -504,6 +579,7 @@ def serve(directory, site_path, site_url, args):
             for kind, width, height in [("chromium", 1440, 950), ("webkit", 390, 844)]:
                 with getattr(playwright, kind).launch() as browser:
                     verify(browser, base, {"width": width, "height": height}, args.live, args.screenshots, site_url, args.comments)
+                    verify_guides(browser, base, {"width": width, "height": height}, args.live, site_url)
         finally:
             server.shutdown()
 

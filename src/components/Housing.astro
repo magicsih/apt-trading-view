@@ -1,6 +1,7 @@
 ---
 import { bills, rentals, relatedNotices, peers, perMeter, checked } from '../lib/housing-data.ts';
 import { formatPrice, type Apartment } from '../lib/market.ts';
+import { guideUrl } from '../lib/guides.ts';
 import { sitePath } from '../lib/site-path.ts';
 const { apt } = Astro.props as { apt: Apartment };
 const records = rentals.get(apt.id) ?? [];
@@ -60,6 +61,7 @@ const tabs = [...(apt.count ? ['매매'] : []), ...kinds, '관리비', ...(notic
         <p data-summary aria-live="polite"></p>
         <div data-trend></div>
         <p data-readout></p>
+        <p><a class="text-link" href={guideUrl('rent')}>신규 계약과 갱신 계약을 나눠 보는 법</a></p>
         <div class="scroller">
           <table>
             <thead>

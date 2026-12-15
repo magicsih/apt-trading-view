@@ -15,7 +15,8 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
 const path = Astro.url.pathname.slice(import.meta.env.BASE_URL.replace(/\/$/, '').length);
 const parent = path.startsWith('/auctions/') ? ['서울 아파트 공매','/auctions/'] :
  path.startsWith('/subscriptions/') ? ['청약 일정','/subscriptions/'] :
- path.startsWith('/reports/') ? ['거래 통계','/insights/'] : null;
+ path.startsWith('/reports/') ? ['거래 통계','/insights/'] :
+ path.startsWith('/guides/') ? ['부동산 자료 읽는 법','/guides/'] : null;
 const crumbs = [ ['서울',sitePath('/')], ...(parent && parent[1]!==path ? [[parent[0],sitePath(parent[1] as `/${string}`)]] : []), [title,Astro.url.pathname]];
 const schema = JSON.stringify({'@context':'https://schema.org','@type':'BreadcrumbList', itemListElement:crumbs.map(([name,url],i)=>({'@type':'ListItem',position:i+1,name,item:new URL(url,Astro.site).href}))}).replaceAll('<','\\u003c');
 const home = new URL(sitePath('/'), Astro.site);
@@ -91,6 +92,7 @@ const updated = new Intl.DateTimeFormat('ko-KR', { dateStyle: 'medium', timeStyl
       <nav class="wrap info-nav" aria-label="사이트 안내">
         <a href={sitePath('/about/')}>서비스 소개</a>
         <a href={sitePath('/methodology/')}>출처와 계산 방법</a>
+        <a href={sitePath('/guides/')}>부동산 자료 읽는 법</a>
         <a href={sitePath('/contact/')}>문의와 정정 요청</a>
         <a href={sitePath('/privacy/')}>개인정보처리방침 및 쿠키 설정</a>
       </nav>

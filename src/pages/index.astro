@@ -2,6 +2,7 @@
 import ManualAd from '../components/ManualAd.astro';
 import { current, ending } from '../lib/auction-data.ts';
 import {directory, active, monthlyShare} from '../lib/housing-data.ts';
+import { guides, guideUrl } from '../lib/guides.ts';
 import { sitePath } from '../lib/site-path.ts';
 import Base from '../layouts/Base.astro';
 import Search from '../components/Search.astro';
@@ -85,6 +86,11 @@ const peak = Math.max(1, ...volumes.monthly.map(({ count }) => count));
       <h2>서울 아파트 공매</h2>
       <p>온비드 진행·예정 {current.length}개 중 7일 안에 입찰이 마감되는 물건은 {ending.length}개입니다.</p>
       <a class="text-link" href={sitePath('/auctions/')}>공매 지도와 낙찰 결과 보기</a>
+    </section>
+    <section class="housing box" aria-labelledby="home-guides">
+      <h2 id="home-guides">부동산 자료 읽는 법</h2>
+      <p>신고 기한, 해제 거래, 신규와 갱신 계약처럼 숫자를 읽기 전에 알아 둘 점을 실제 서울 거래로 설명합니다.</p>
+      {guides.map((g) => <a class="notice-row" href={guideUrl(g.slug)}><strong>{g.title}</strong><span>{g.summary}</span></a>)}
     </section>
     <section id="districts"  class="districts">
       <div class="section-heading"><h2>지역별 단지 찾기</h2><p>서울 25개 구 · {directory.length.toLocaleString('ko-KR')}개 단지</p></div>

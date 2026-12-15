@@ -19,6 +19,7 @@ import {
 import { dateOf, moment, outcome, type Bid } from '../../lib/onbid.ts';
 import shapes from '../../lib/seoul-gu.json';
 import { DISTRICTS, districtCodes } from '../../lib/market.ts';
+import { guideUrl } from '../../lib/guides.ts';
 import { sitePath } from '../../lib/site-path.ts';
 import '../../styles/auctions.css';
 
@@ -230,6 +231,7 @@ function areaText(b: Bid) {
         낙찰 {summary.sold}건 · 유찰 {summary.failed}건. 낙찰과 유찰이 확정된 회차 중 낙찰 비율입니다. 이번
         달은 집계 중입니다.
       </p>
+      <a class="text-link" href={guideUrl('public-auction')}>회차마다 낮아지는 최저입찰가와 낙찰률 읽는 법</a>
       {trend.map((t) => (
         <div class="bid-bar">
           <span>{t.month}</span>
