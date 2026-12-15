@@ -187,6 +187,13 @@ def verify_guides(browser, base, viewport, live, site_url):
                 assert response.status == 200, href
                 fragment = urlsplit(href).fragment
                 assert not fragment or f'id="{fragment}"' in response.text(), href
+    # 공매 해설의 집계는 공매 화면과 같은 자료로 계산하므로 다시 수집해도 두 화면의 숫자가 같아야 한다.
+    page.goto(f"{base}/auctions/")
+    rate = page.locator('a[href="#results"] strong').inner_text()
+    sold, failed = re.search(r"낙찰 (\d+)건 · 유찰 (\d+)건", page.locator("#results").inner_text()).groups()
+    page.goto(f"{base}/guides/public-auction/")
+    text = page.locator("article").inner_text().replace(",", "")
+    assert f"낙찰은 {sold}회 유찰은 {failed}회" in text and f"낙찰률은 {rate}입니다" in text, (sold, failed, rate)
     guide_link = lambda slug: page.locator(f'main a[href="{root}/guides/{slug}/"]')
     page.goto(f"{base}/insights/")
     page.locator('a[href*="/reports/"]').first.click()

@@ -1,7 +1,17 @@
 ---
 import GuideArticle from '../../components/GuideArticle.astro';
+import { asOf, percent, properties, recent, trend } from '../../lib/auction-data.ts';
+import { dateOf, outcome } from '../../lib/onbid.ts';
 import { sitePath } from '../../lib/site-path.ts';
 const yangji = sitePath('/auctions/2026-14094-001/');
+
+// 공매 화면의 '최근 12개월 낙찰률'과 같은 자료로 계산해, 자료를 다시 수집해도 글과 화면의 숫자가 같다.
+const { sold, failed, rate } = outcome(recent);
+const [startYear, startMonth] = trend[0].month.split('-').map(Number);
+const [year, month, day] = dateOf(asOf('bidResults')).split('-').map(Number);
+const period = `${startYear}년 ${startMonth}월부터 ${year === startYear ? '' : `${year}년 `}${month}월 ${day}일까지`;
+const limited = properties.filter((p) => p.item.limited).length;
+const count = (value: number) => value.toLocaleString('ko-KR');
 ---
 <GuideArticle
   slug="public-auction"
@@ -39,9 +49,9 @@ const yangji = sitePath('/auctions/2026-14094-001/');
 
   <section>
     <h2>2. 서울 아파트 공매는 대부분 유찰됩니다</h2>
-    <p>2026년 1월부터 12월 14일까지 개찰한 서울 아파트 공매 회차 중 낙찰은 40회, 유찰은 784회였습니다. 낙찰과 유찰이 확정된 회차 중 낙찰 비율인 <strong>낙찰률</strong>은 4.9%입니다. 한 물건이 네 번 유찰된 뒤 낙찰되면 유찰 4회와 낙찰 1회가 모두 집계되므로, 낙찰률이 낮다고 물건 대부분이 끝내 팔리지 않았다는 뜻은 아닙니다.</p>
-    <p>이 사이트가 모은 서울 아파트 공매 물건 2,174개 중 287개는 이름이나 조건에 지분, 일괄 매각, 임차권 같은 표시가 있습니다. 이런 물건은 집 한 채를 온전히 사는 거래가 아닐 수 있어서, 물건 상세에서 일반 매매가와 비교하지 않습니다.</p>
-    <p><a href={sitePath('/auctions/')}>서울 아파트 공매</a>에서 구별 진행 물건과 월별 낙찰률을 볼 수 있습니다.</p>
+    <p>{period} 개찰한 서울 아파트 공매 회차 중 낙찰은 {count(sold)}회, 유찰은 {count(failed)}회였습니다. 낙찰과 유찰이 확정된 회차 중 낙찰 비율인 <strong>낙찰률</strong>은 {percent(rate)}입니다. 한 물건이 네 번 유찰된 뒤 낙찰되면 유찰 4회와 낙찰 1회가 모두 집계되므로, 낙찰률이 낮다고 물건 대부분이 끝내 팔리지 않았다는 뜻은 아닙니다.</p>
+    <p>이 사이트가 모은 서울 아파트 공매 물건 {count(properties.length)}개 중 {count(limited)}개는 이름이나 조건에 지분, 일괄 매각, 임차권 같은 표시가 있습니다. 이런 물건은 집 한 채를 온전히 사는 거래가 아닐 수 있어서, 물건 상세에서 일반 매매가와 비교하지 않습니다.</p>
+    <p><a href={sitePath('/auctions/')}>서울 아파트 공매</a>에서 구별 진행 물건과 월별 낙찰률을 볼 수 있습니다. 이 절의 숫자는 공매 자료를 새로 수집할 때마다 다시 계산합니다.</p>
   </section>
 
   <section>
