@@ -183,7 +183,10 @@ def verify_guides(browser, base, viewport, live, site_url):
             # 예시로 든 단지, 공매, 청약 화면이 같은 빌드에 있어야 글의 링크가 끊기지 않는다.
             links = page.locator("article a").evaluate_all("a => a.map(x => x.getAttribute('href'))")
             for href in {h for h in links if h.startswith(root + "/")}:
-                assert page.request.get(urljoin(base + "/", href)).status == 200, href
+                response = page.request.get(urljoin(base + "/", href))
+                assert response.status == 200, href
+                fragment = urlsplit(href).fragment
+                assert not fragment or f'id="{fragment}"' in response.text(), href
     guide_link = lambda slug: page.locator(f'main a[href="{root}/guides/{slug}/"]')
     page.goto(f"{base}/insights/")
     page.locator('a[href*="/reports/"]').first.click()
@@ -551,7 +554,8 @@ def verify(browser, base, viewport, live, screenshots, site_url, comments):
     for kind in ["전세", "월세"]:
         page.locator(f'[data-tab="{kind}"]').click()
         expect(page.locator(f'[data-panel="{kind}"] tbody tr').first).to_be_visible()
-        expect(page.locator(f'[data-panel="{kind}"]').get_by_role("link", name="신규 계약과 갱신 계약을 나눠 보는 법")).to_have_attribute("href", urlsplit(base).path + "/guides/rent/")
+        name, href = ("월세를 보증금과 함께 읽는 법", "/guides/rent/#monthly-rent") if kind == "월세" else ("신규 계약과 갱신 계약을 나눠 보는 법", "/guides/rent/")
+        expect(page.locator(f'[data-panel="{kind}"]').get_by_role("link", name=name)).to_have_attribute("href", urlsplit(base).path + href)
         assert page.evaluate("document.documentElement.scrollWidth === innerWidth")
     page.locator('[data-tab="관리비"]').click()
     expect(page.get_by_role("heading", name="월별 공용관리비")).to_be_visible()

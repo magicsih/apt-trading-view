@@ -147,7 +147,7 @@ export const reportNotes: Record<string, readonly (readonly string[])[]> = {
     [
       '동대문구 거래는 9월 {gu:11230:prev}건에서 {gu:11230:count}건으로 {gu:11230:move}.',
       `이 가운데 {apt:${EDGAR}:count}건은 {apt:${EDGAR}:name}에서 {apt:${EDGAR}:day} 하루에 계약된 전용 {apt:${EDGAR}:area} 매매이고, {apt:${EDGAR}:directText}.`,
-      `이 단지 거래의 중위가는 {apt:${EDGAR}:median}입니다.`,
+      `{apt:${EDGAR}:name} 거래의 중위가는 {apt:${EDGAR}:median}입니다.`,
     ],
     [
       bulk('9월'),

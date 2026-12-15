@@ -53,8 +53,13 @@
   }
 }
 .explainer caption small {
+  font-size: 0.85rem;
   font-weight: 400;
   color: var(--muted);
+}
+.explainer .table-scroll:focus-visible {
+  outline: 3px solid #4389db;
+  outline-offset: 3px;
 }
 .explainer table thead th {
   font-weight: 650;
