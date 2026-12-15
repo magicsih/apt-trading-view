@@ -2,6 +2,7 @@
 import ManualAd from '../../components/ManualAd.astro';
 import {townFor,areaLink} from '../../lib/discovery.ts';
 import {areaDetail} from '../../lib/search.ts';
+import { guideUrl } from '../../lib/guides.ts';
 import { sitePath } from '../../lib/site-path.ts';
 import { forApt, urlFor, phase } from '../../lib/auction-data.ts';
 import Housing from '../../components/Housing.astro';
@@ -84,7 +85,7 @@ const breadcrumbs = JSON.stringify({
       <div class="chart" data-chart hidden aria-label="월별 가격과 거래 건수 차트"></div>
       <p class="chart-empty" data-chart-empty hidden></p>
       <noscript><p class="muted">차트를 보려면 JavaScript를 켜 주세요. 거래 내역은 아래에서 볼 수 있습니다.</p></noscript>
-      <p class="chart-note">주택 매매는 계약 후 30일 안에 신고하므로 최근 계약일의 거래 건수는 달라질 수 있습니다.</p>
+      <p class="chart-note">주택 매매는 계약 후 30일 안에 신고하므로 최근 계약일의 거래 건수는 달라질 수 있습니다. <a class="text-link" href={guideUrl('sales-price')}>직거래와 해제 거래를 읽는 법</a></p>
     </section>
 
     <section class="trade-card" aria-labelledby="trades-heading">

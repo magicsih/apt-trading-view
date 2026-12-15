@@ -3,11 +3,13 @@ import ManualAd from '../../components/ManualAd.astro';
 import Base from '../../layouts/Base.astro';
 import { reports, price } from '../../lib/discovery.ts';
 import { DISTRICTS } from '../../lib/market.ts';
+import { guideUrl } from '../../lib/guides.ts';
+import { escapeHtml, keepNumbers } from '../../lib/line-break.ts';
 import { sitePath } from '../../lib/site-path.ts';
 export function getStaticPaths() {
   return reports.map((r) => ({ params: { month: r.month }, props: r }));
 }
-const { month, regions, prev, count, price: value } = Astro.props;
+const { month, regions, prev, count, price: value, note } = Astro.props;
 const title = month.replace('-', '년 ') + '월 서울 아파트 매매 동향';
 const diff = count - prev;
 ---
@@ -30,14 +32,24 @@ const diff = count - prev;
         {prev > 0 &&
           (diff === 0
             ? '거래 건수는 전월과 같습니다.'
-            : `전월보다 ${Math.abs(diff)}건(${((Math.abs(diff) * 100) / prev).toFixed(1)}%) ${diff > 0 ? '늘었습니다.' : '줄었습니다.'}`)}{' '}
+            : `전월보다 ${Math.abs(diff).toLocaleString('ko-KR')}건(${((Math.abs(diff) * 100) / prev).toFixed(1)}%) ${diff > 0 ? '늘었습니다.' : '줄었습니다.'}`)}{' '}
         {DISTRICTS[regions[0].code]}의 거래 비중은 {((100 * regions[0].count) / count).toFixed(1)}%입니다.
       </p>
     </section>
+    {note.length > 0 && (
+      <section class="report-note" aria-labelledby="report-note-heading">
+        <h2 id="report-note-heading">이달 거래에서 확인한 것</h2>
+        {note.map((paragraph) => <p set:html={keepNumbers(escapeHtml(paragraph))} />)}
+        <p class="chart-note">
+          신고 자료로 확인되는 사실만 적었습니다. 같은 날 여러 건이 계약된 이유는 자료에 나오지 않습니다.
+        </p>
+      </section>
+    )}
     <section>
       <h2>자치구별 거래량과 전용 84㎡대 중위가</h2>
       <p>
-        막대는 전체 면적의 매매 건수입니다. 가격은 84㎡ 이상 85㎡ 미만 거래가 3건 이상인 경우에만 표시합니다.
+        막대는 전체 면적의 매매 건수입니다. 가격은 84㎡ 이상 85㎡ 미만 거래가 3건 이상인 경우에만 표시합니다.{' '}
+        <a href={guideUrl('sales-price')}>직거래와 한 단지에 몰린 거래를 읽는 법</a>
       </p>
       {regions.map((r) => (
         <div class="data-row">

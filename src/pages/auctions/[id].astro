@@ -2,6 +2,7 @@
 import Base from '../../layouts/Base.astro';
 import { properties, months, money, percent, phase, updated } from '../../lib/auction-data.ts';
 import { moment } from '../../lib/onbid.ts';
+import { guideUrl } from '../../lib/guides.ts';
 import { sitePath } from '../../lib/site-path.ts';
 import '../../styles/auctions.css';
 export function getStaticPaths() {
@@ -24,6 +25,7 @@ const title = address + ' 공매 ' + b.id;
     <p>
       온비드 물건번호 {b.id} · 건물면적 {b.area ? b.area + '㎡' : '미공개'}
     </p>
+    <a class="text-link" href={guideUrl('public-auction')}>최저입찰가와 낙찰가율을 읽는 법</a>
     <section class="box">
       <h2>{bid ? phase(b) : '최근 개찰 · ' + b.status}</h2>
       <p>{bid ? moment(b.start) + ' ~ ' + moment(b.end) : moment(b.end) + ' 개찰'}</p>

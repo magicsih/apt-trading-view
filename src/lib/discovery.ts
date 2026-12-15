@@ -6,6 +6,7 @@ import { marketStats } from './search.ts';
 import { maturePeriods, median } from './insights.ts';
 import { pricePer33 } from './apartment-rankings.ts';
 import { amount } from './housing.ts';
+import { noteMonth, renderNote, reportNotes } from './report-notes.ts';
 import { sitePath } from './site-path.ts';
 
 export const last = maturePeriods(seoulDay(snapshot.collectedAt)).recent[2];
@@ -127,6 +128,8 @@ export const reports = monthsEnding(last, 36)
         url: sitePath(`/reports/${month}/`),
         regions,
         prev: prior.length,
+        // 해설 원고는 실제 자료를 설명하므로 견본 자료로 만든 빌드에는 싣지 않는다.
+        note: snapshot.kind === 'live' ? renderNote(reportNotes[month] ?? [], noteMonth(rows, prior)) : [],
         ...marketStats(rows),
       },
     ];

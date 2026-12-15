@@ -64,7 +64,7 @@ const activityRows = districtActivity.map((row) => ({
       <p class="ranking-note">표시 수치가 같으면 공동 순위입니다. 가격이나 거래량 순위는 집계 기간을 바꾸면 달라질 수 있습니다.</p>
     </section>
 
-    <section class="insight-block"><h2>월별 서울 아파트 매매 동향</h2><div class="guide-links">{reports.slice(0,12).map(r=><a href={r.url}>{r.month}</a>)}</div></section>
+    <section class="insight-block" id="monthly-reports"><h2>월별 서울 아파트 매매 동향</h2><div class="guide-links">{reports.slice(0,12).map(r=><a href={r.url}>{r.month}</a>)}</div></section>
     <section class="insight-block" id="annual" aria-labelledby="annual-heading">
       <h2 id="annual-heading">연도별 서울 아파트 거래</h2>
       {annual.completed.length ? <table class="district-stats annual-stats" aria-labelledby="annual-heading">

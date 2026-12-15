@@ -1,6 +1,7 @@
 ---
 import Base from '../../layouts/Base.astro';
 import { listings, active, checked } from '../../lib/housing-data.ts';
+import { guideUrl } from '../../lib/guides.ts';
 import { sitePath } from '../../lib/site-path.ts';
 const sorted = [...active, ...listings.filter((n) => !active.includes(n))];
 ---
@@ -14,6 +15,7 @@ const sorted = [...active, ...listings.filter((n) => !active.includes(n))];
     <p>
       청약홈 · {checked('notices')} 확인 · 전체 {sorted.length}건
     </p>
+    <a class="text-link" href={guideUrl('subscription')}>주택형, 경쟁률과 당첨 가점 읽는 법</a>
     <section class="box">
       <input type="search" id="find-notice" placeholder="단지명 또는 지역 검색" aria-label="청약 검색" />
       <select id="phase" aria-label="접수 상태">

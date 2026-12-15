@@ -1,0 +1,105 @@
+.explainer .explainer-meta {
+  font-size: 0.9rem;
+}
+.explainer h3 {
+  font-size: 1.05rem;
+  margin: 18px 0 6px;
+}
+.explainer ul,
+.explainer ol {
+  margin: 0.65em 0;
+  padding-left: 1.3em;
+  color: var(--muted);
+}
+.explainer ul {
+  list-style: disc;
+}
+.explainer ol {
+  list-style: decimal;
+}
+.explainer li + li {
+  margin-top: 0.35em;
+}
+.explainer strong {
+  color: var(--ink);
+}
+.explainer .table-scroll {
+  overflow-x: auto;
+  margin: 12px 0;
+}
+.explainer table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.92rem;
+  line-height: 1.5;
+  word-break: keep-all;
+}
+.explainer caption {
+  text-align: left;
+  font-weight: 650;
+  padding-bottom: 6px;
+}
+.explainer table :is(th, td) {
+  padding: 7px 10px;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  font-weight: 400;
+  /* 사이트 표의 overflow-wrap: anywhere는 좁은 칸에서 '70/7/건'처럼 글자 단위로 끊는다. */
+  overflow-wrap: normal;
+}
+@media (max-width: 640px) {
+  .explainer table :is(th, td) {
+    padding: 7px 6px;
+  }
+}
+.explainer caption small {
+  font-size: 0.85rem;
+  font-weight: 400;
+  color: var(--muted);
+}
+.explainer .table-scroll:focus-visible {
+  outline: 3px solid #4389db;
+  outline-offset: 3px;
+}
+.explainer table thead th {
+  font-weight: 650;
+}
+.explainer table .num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.explainer tr.is-example td {
+  background: var(--blue-soft);
+}
+.explainer-next {
+  display: grid;
+  gap: 8px;
+  margin-top: 24px;
+}
+.explainer-next h2 {
+  margin-bottom: 4px;
+}
+.explainer .explainer-list {
+  display: grid;
+  gap: 12px;
+  margin: 20px 0;
+  padding: 0;
+  list-style: none;
+}
+.explainer .explainer-list a {
+  display: block;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 16px 18px;
+  background: var(--paper);
+  text-decoration: none;
+}
+.explainer .explainer-list strong {
+  display: block;
+  color: var(--ink);
+  font-size: 1.08rem;
+}
+.explainer .explainer-list span {
+  color: var(--muted);
+  font-weight: 400;
+}
