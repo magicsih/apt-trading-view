@@ -229,15 +229,16 @@ def verify_guides(browser, base, viewport, live, site_url):
 
 
 def lease_only_path(page, base, live):
-    """매매 기록 없이 전월세만 있는 단지 하나를 찾는다."""
+    """매매 기록 없이 전월세만 있고 첫 표의 계약이 20건을 넘는 단지 하나를 찾는다."""
     if not live:
         return "/apt/11710-rental/"
     urls = re.findall(r"<loc>[^<]*?(/apt/[^<]+)</loc>", page.request.get(f"{base}/sitemap-apt.xml").text())
-    for path in urls[:200]:
+    for path in urls[:1000]:
         html = page.request.get(base + path).text()
-        if "data-sales" not in html and re.search('data-panel="(?:전세|월세)"', html):
+        count = re.search(r"data-summary[^>]*>([\d,]+)건", html)
+        if "data-sales" not in html and count and int(count[1].replace(",", "")) > 20:
             return path
-    raise AssertionError("매매 기록이 없는 단지를 찾지 못했습니다.")
+    raise AssertionError("매매 기록이 없고 계약이 20건을 넘는 단지를 찾지 못했습니다.")
 
 
 def verify_leases(browser, base, viewport, live, screenshots):
@@ -257,6 +258,11 @@ def verify_leases(browser, base, viewport, live, screenshots):
     assert re.match(r"[\d,]+건 · 보증금 중위값 .+원" + (" · 월세 중위값 [\\d,]+만원" if monthly else ""), summary), summary
     total = int(summary.split("건")[0].replace(",", ""))
     assert len(rows) == min(20, total), (summary, len(rows))
+    cut = panel.locator("noscript p")  # JavaScript가 꺼진 화면에서만 요소로 존재한다.
+    expect(cut).to_have_count(1 if total > 20 else 0)
+    if total > 20:
+        expect(cut).to_have_text("최근 계약 20건을 표시했습니다.")
+        expect(cut).to_be_visible()
     assert all(len(row) == (5 if monthly else 4) and re.fullmatch(r"\d{4}-\d{2}-\d{2}", row[0]) for row in rows), rows
     assert [row[0] for row in rows] == sorted((row[0] for row in rows), reverse=True)
     assert page.evaluate("document.documentElement.scrollWidth === innerWidth")

@@ -86,6 +86,7 @@ const tabs = [...(apt.count ? ['매매'] : []), ...kinds, '관리비', ...(notic
             </tbody>
           </table>
         </div>
+        {shown.length > LEASE_PAGE && <noscript><p>최근 계약 {LEASE_PAGE}건을 표시했습니다.</p></noscript>}
         <button type="button" class="button" data-next hidden>
           20건 더 보기
         </button>
