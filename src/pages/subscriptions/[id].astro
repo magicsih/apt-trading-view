@@ -1,5 +1,6 @@
 ---
 import Base from '../../layouts/Base.astro';
+import Checked from '../../components/Checked.astro';
 import { listings, comparable, checked } from '../../lib/housing-data.ts';
 import { amount, type Row } from '../../lib/housing.ts';
 import { median } from '../../lib/insights.ts';
@@ -33,7 +34,7 @@ const matches = (model: Row, row: Row) =>
         {n.status} · {n.start || '미정'} ~ {n.end || '미정'}
       </p>
       <p>
-        모집공고 {n.posted} · 당첨자 발표 {n.announcement || '미정'} · 자료 확인 {checked('notices')}
+        모집공고 {n.posted} · 당첨자 발표 {n.announcement || '미정'} · 자료 확인 <Checked at={checked('notices')} />
       </p>
       <a class="text-link" data-official href={n.url} target="_blank" rel="noopener">
         청약홈에서 자격과 접수 시간 확인 ↗

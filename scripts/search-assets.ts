@@ -1,8 +1,7 @@
 import { createCanvas, GlobalFonts } from '@napi-rs/canvas';
 import { readFileSync, writeFileSync, readdirSync } from 'node:fs';
-import { createHash } from 'node:crypto';
 import { resolve } from 'node:path';
-import { pageDate } from '../src/lib/search.ts';
+import { contentHash, pageDate } from '../src/lib/search.ts';
 import { seoulDay } from '../src/lib/market.ts';
 
 type Manifest = Record<string, { hash: string; date: string }>;
@@ -90,10 +89,7 @@ export async function searchAssets() {
     const path = url.slice(site.length);
     const main = html.match(/<main[^>]*>([\s\S]*)<\/main>/)?.[1];
     if (!main || manifest[path]) throw Error('본문 누락 또는 중복 URL ' + path);
-    const hash = createHash('sha256')
-      .update(title + main.replace(/<script\b[^>]*src="[^"]+"[^>]*><\/script>/g, ''))
-      .digest('hex')
-      .slice(0, 24);
+    const hash = contentHash(title, main);
     const date = pageDate(old[path], hash, today);
     manifest[path] = { hash, date };
     const group =

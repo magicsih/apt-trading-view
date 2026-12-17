@@ -1,10 +1,11 @@
 import { createChart, HistogramSeries, LineSeries, ColorType, type ISeriesApi, type Time } from 'lightweight-charts';
 import { formatPrice, monthsEnding, RANGES, summarize, TRADE_TYPES, type Apartment, type Range } from '../lib/market.ts';
 
-type ChartData = Pick<Apartment, 'areas' | 'defaultArea'> & { endMonth: string };
+type ChartData = Pick<Apartment, 'areas' | 'defaultArea'>;
 const page = document.querySelector<HTMLElement>('[data-apartment]')!;
 const select = <T extends HTMLElement>(name: string) => page.querySelector<T>(`[data-${name}]`)!;
-const { areas, defaultArea, endMonth } = JSON.parse(select('apartment-data').textContent!) as ChartData;
+const endMonth = document.documentElement.dataset.month!;
+const { areas, defaultArea } = JSON.parse(select('apartment-data').textContent!) as ChartData;
 const areaInput = select<HTMLSelectElement>('area');
 const monthInput = select<HTMLSelectElement>('month');
 const monthsLabel = select('month-label');

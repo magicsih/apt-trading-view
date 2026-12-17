@@ -1,6 +1,7 @@
 ---
+import AuctionSource from '../../components/AuctionSource.astro';
 import Base from '../../layouts/Base.astro';
-import { properties, months, money, percent, phase, updated } from '../../lib/auction-data.ts';
+import { properties, months, money, percent, phase } from '../../lib/auction-data.ts';
 import { moment } from '../../lib/onbid.ts';
 import { guideUrl } from '../../lib/guides.ts';
 import { sitePath } from '../../lib/site-path.ts';
@@ -114,6 +115,6 @@ const title = address + ' 공매 ' + b.id;
         </a>
       ))}
     </section>
-    <small>한국자산관리공사 온비드 · {updated}</small>
+    <small><AuctionSource /></small>
   </article>
 </Base>

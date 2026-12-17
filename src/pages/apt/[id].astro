@@ -29,7 +29,7 @@ const current = areas.find(({ area }) => area === defaultArea)!;
 const firstMonth = monthsEnding(catalog.month, 36)[0];
 const transactions = current?.trades.filter(({ date }) => date.slice(0, 7) >= firstMonth) ?? [];
 const latest = current?.trades[0];
-const data = JSON.stringify({ areas, endMonth: catalog.month, defaultArea }).replaceAll('<', '\\u003c');
+const data = JSON.stringify({ areas, defaultArea }).replaceAll('<', '\\u003c');
 const description = latest ? `${address} ${name} 아파트 매매 실거래가. 전용 ${defaultArea}㎡ 최근 계약은 ${latest.date} ${formatPrice(latest.price)}원입니다. 면적별 최근 실거래가와 3.3㎡당 금액을 확인하세요.` : `${address} ${name} 전월세 실거래가와 임대면적별 계약 내역`;
 const districtPath = sitePath(`/seoul/${district}/`);
 const neighborhoodPath = townFor(apartment)?.url ?? `${districtPath}#${encodeURIComponent(neighborhood)}`;
