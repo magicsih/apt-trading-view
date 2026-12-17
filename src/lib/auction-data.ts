@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { matchingApartments, pendingBids } from './onbid.ts';
 import { snapshot, catalog } from './catalog.ts';
-import { type Bid, normalize, upcoming, koreaTime, dateOf, moment, outcome } from './onbid.ts';
+import { type Bid, normalize, upcoming, koreaTime, dateOf, outcome } from './onbid.ts';
 import { monthsEnding, type Apartment } from './market.ts';
 import { maturePeriods, median } from './insights.ts';
 import { sitePath } from './site-path.ts';
@@ -107,5 +107,3 @@ export const trend = monthsEnding(dateOf(now).slice(0, 7), 12).map((month) => ({
   month,
   ...outcome(recent.filter((b) => dateOf(b.end).startsWith(month))),
 }));
-export const updated =
-  '목록 ' + moment(asOf('openBids')) + ' · 결과 ' + moment(asOf('bidResults')) + ' 확인 (한국 시간)';

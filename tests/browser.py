@@ -228,6 +228,88 @@ def verify_guides(browser, base, viewport, live, site_url):
     print(f"{browser.browser_type.name} {viewport['width']}px 해설 글 검사 통과", flush=True)
 
 
+def lease_only_path(page, base, live):
+    """매매 기록 없이 전월세만 있는 단지 하나를 찾는다."""
+    if not live:
+        return "/apt/11710-rental/"
+    urls = re.findall(r"<loc>[^<]*?(/apt/[^<]+)</loc>", page.request.get(f"{base}/sitemap-apt.xml").text())
+    for path in urls[:200]:
+        html = page.request.get(base + path).text()
+        if "data-sales" not in html and re.search('data-panel="(?:전세|월세)"', html):
+            return path
+    raise AssertionError("매매 기록이 없는 단지를 찾지 못했습니다.")
+
+
+def verify_leases(browser, base, viewport, live, screenshots):
+    """전월세 계약은 HTML에 들어 있고, JavaScript가 실행되거나 자료 요청이 실패해도 같은 내용이 이어져야 한다."""
+    def contracts(page):
+        panel = page.locator("[data-panel]:visible")
+        expect(panel).to_have_count(1)
+        rows = panel.locator("tbody tr").evaluate_all("rows => rows.map(r => [...r.cells].map(c => c.textContent.trim()))")
+        return panel, panel.locator("[data-summary]").inner_text(), rows
+
+    static = browser.new_context(viewport=viewport, locale="ko-KR", java_script_enabled=False)
+    page = static.new_page()
+    path = lease_only_path(page, base, live)
+    page.goto(base + path)
+    panel, summary, rows = contracts(page)
+    monthly = panel.get_attribute("data-panel") == "월세"
+    assert re.match(r"[\d,]+건 · 보증금 중위값 .+원" + (" · 월세 중위값 [\\d,]+만원" if monthly else ""), summary), summary
+    total = int(summary.split("건")[0].replace(",", ""))
+    assert len(rows) == min(20, total), (summary, len(rows))
+    assert all(len(row) == (5 if monthly else 4) and re.fullmatch(r"\d{4}-\d{2}-\d{2}", row[0]) for row in rows), rows
+    assert [row[0] for row in rows] == sorted((row[0] for row in rows), reverse=True)
+    assert page.evaluate("document.documentElement.scrollWidth === innerWidth")
+    # 사이트맵 수정일 계산은 이 형식의 수집 시각만 본문에서 제외한다.
+    for checked_path in [path, "/auctions/", "/subscriptions/"]:
+        html = page.request.get(base + checked_path).text()
+        assert re.search(r"<time data-checked datetime=\"[^\"]+\">[^<]+</time>", html), checked_path
+    static.close()
+
+    context = browser.new_context(viewport=viewport, locale="ko-KR")
+    context.set_default_timeout(8000)
+    page = context.new_page()
+    errors = []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    page.route("**/rent-data/**", lambda route: route.abort())
+    page.goto(base + path)
+    expect(page.locator("[data-panel]:visible [data-readout]")).to_contain_text("불러오지 못했습니다")
+    assert contracts(page)[1:] == (summary, rows), "자료 요청이 실패하면 미리 넣은 계약이 남아야 합니다."
+    page.unroute("**/rent-data/**")
+    page.goto(base + path)
+    expect(page.locator("[data-panel]:visible [data-legend]")).to_contain_text("월별")
+    assert contracts(page)[1:] == (summary, rows), contracts(page)[1:]
+    panel = page.locator("[data-panel]:visible")
+    if total > 20:
+        panel.locator("[data-next]").click()
+        expect(panel.locator("tbody tr")).to_have_count(min(40, total))
+    else:
+        expect(panel.locator("[data-next]")).to_be_hidden()
+    sizes = panel.locator("[data-size] option").evaluate_all("o => o.map(x => x.value)")
+    other = next((size for size in sizes if size != panel.locator("[data-size]").input_value()), None)
+    if other:
+        panel.locator("[data-size]").select_option(other)
+        expect(panel.locator("[data-summary]")).to_contain_text("보증금 중위값")
+        assert panel.locator("tbody tr").count() >= 1
+    if page.locator('[data-tab="월세"]').count():
+        page.locator('[data-tab="월세"]').click()
+        monthly_panel = page.locator('[data-panel="월세"]')
+        expect(monthly_panel.locator("[data-summary]")).to_contain_text("월세 중위값")
+        band = monthly_panel.locator("[data-deposit]")
+        band.select_option("3")
+        expect(monthly_panel.locator("[data-summary]")).to_have_text(re.compile("조건에 맞는 계약이 없습니다|보증금 중위값"))
+        band.select_option("")
+        expect(monthly_panel.locator("tbody tr").first).to_be_visible()
+    assert page.evaluate("document.documentElement.scrollWidth === innerWidth")
+    if screenshots:
+        page.goto(base + path)
+        expect(page.locator("[data-panel]:visible [data-legend]")).to_contain_text("월별")
+        page.screenshot(path=screenshots / f"leases-{viewport['width']}.png", full_page=True)
+    assert not errors, errors
+    context.close()
+    print(f"{browser.browser_type.name} {viewport['width']}px 전월세 계약 검사 통과", flush=True)
+
+
 def verify(browser, base, viewport, live, screenshots, site_url, comments):
     touch = viewport["width"] < 640
     context = browser.new_context(viewport=viewport, locale="ko-KR", has_touch=touch, is_mobile=touch)
@@ -437,7 +519,7 @@ def verify(browser, base, viewport, live, screenshots, site_url, comments):
 
     nojs = browser.new_context(java_script_enabled=False, viewport=viewport).new_page()
     nojs.goto(page.url.split("#")[0])
-    expect(nojs.locator("tbody tr").first).to_be_visible()
+    expect(nojs.locator("[data-trades] tr").first).to_be_visible()
     expect(nojs.get_by_role("heading", name="매매 계약 내역")).to_be_visible()
     expect(nojs.get_by_role("table", name="면적별 최근 실거래가")).to_contain_text("3.3㎡당")
     assert nojs.evaluate("document.documentElement.scrollWidth === innerWidth")
@@ -610,6 +692,7 @@ def serve(directory, site_path, site_url, args):
                 with getattr(playwright, kind).launch() as browser:
                     verify(browser, base, {"width": width, "height": height}, args.live, args.screenshots, site_url, args.comments)
                     verify_guides(browser, base, {"width": width, "height": height}, args.live, site_url)
+                    verify_leases(browser, base, {"width": width, "height": height}, args.live, args.screenshots)
         finally:
             server.shutdown()
 

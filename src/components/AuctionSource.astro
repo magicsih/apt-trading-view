@@ -1,0 +1,6 @@
+---
+import Checked from './Checked.astro';
+import { asOf } from '../lib/auction-data.ts';
+import { moment } from '../lib/onbid.ts';
+---
+한국자산관리공사 온비드 · 목록 <Checked at={moment(asOf('openBids'))} /> · 결과 <Checked at={moment(asOf('bidResults'))} /> 확인 (한국 시간)

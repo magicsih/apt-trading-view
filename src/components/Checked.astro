@@ -1,0 +1,7 @@
+---
+/** 자료를 확인한 한국 날짜 또는 시각. 사이트맵 수정일을 정할 때 이 표시는 본문에서 제외한다. */
+interface Props { at: string }
+const { at } = Astro.props;
+const datetime = at.includes(' ') ? `${at.replace(' ', 'T')}+09:00` : at;
+---
+<time data-checked datetime={datetime}>{at}</time>
