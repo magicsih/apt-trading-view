@@ -17,6 +17,7 @@ const title = address + ' 공매 ' + b.id;
 <Base
   title={title}
   description={`${address} 온비드 아파트 공매. ${bid ? phase(b) + ' 최저입찰가 ' + money(b.minimum) : b.status + ' 결과'} 및 회차별 가격, 개찰 이력을 확인하세요.`}
+  noindex={!bid}
 >
   <article class="wrap housing auctions">
     <a class="text-link" href={sitePath('/auctions/')}>

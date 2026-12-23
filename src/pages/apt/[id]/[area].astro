@@ -25,6 +25,7 @@ const address = [DISTRICTS[a.district], a.neighborhood, a.lot].join(' ');
 <Base
   title={title + ' · ' + address}
   description={`${address} ${title}. 최근 매매는 ${latest.date} ${price(latest.price)}입니다. 연도별 중위가, 거래량과 층별 계약 내역을 비교하세요.`}
+  noindex
 >
   <article class="wrap discover">
     <a href={aptLink(a)}>{a.name} 전체 면적과 전월세</a>

@@ -1,6 +1,6 @@
 # 검색 색인 범위 조정과 AdSense 재신청 기준
 
-2026-12-23 · 승인 대기. 기준 main 94affc5. 승인 대상은 이 설계와 같은 커밋의 테스트 계획이다. 회사 홈의 제품 상세 페이지는 `seorilabs-official`의 `docs/design/2026-12-23-product-landings`에서 따로 다룬다.
+2026-12-23 승인. 기준 main 94affc5. 승인 대상은 이 설계와 같은 커밋의 테스트 계획이다. 회사 홈의 제품 상세 페이지는 `seorilabs-official`의 `docs/design/2026-12-23-product-landings`에서 따로 다룬다.
 
 ## 배경과 근거
 

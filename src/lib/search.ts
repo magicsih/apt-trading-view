@@ -1,6 +1,9 @@
 import { createHash } from 'node:crypto';
 import { median } from './insights.ts';
 export const areaDetail = (count: number) => count >= 10;
+// 공개 페이지는 색인에서 빼도 링크는 따라가게 한다.
+export const robots = (isPublic: boolean, noindex: boolean) =>
+  !isPublic ? 'noindex, nofollow' : noindex ? 'noindex' : null;
 export function marketStats(rows: readonly { price: number }[]) {
   return {
     count: rows.length,
