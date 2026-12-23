@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "level": "L3",
+  "baseline": "94affc5c390419dc4971d111cc8089276e98dc4d",
+  "changedFeatures": [
+    "search-indexing",
+    "apartment-chart",
+    "market-insights",
+    "apartment-comments",
+    "web-analytics"
+  ],
+  "environments": [
+    "dev"
+  ],
+  "redesign": false,
+  "foundationRerun": false,
+  "floorOverrides": [],
+  "release": {
+    "markets": [
+      "web"
+    ],
+    "until": "public"
+  }
+}

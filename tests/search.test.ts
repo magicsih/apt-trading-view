@@ -1,10 +1,16 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { areaDetail, contentHash, marketStats, pageDate } from '../src/lib/search.ts';
+import { areaDetail, contentHash, marketStats, pageDate, robots } from '../src/lib/search.ts';
 test('면적별 계약이 10건 이상인 경우만 상세 페이지 생성', () => {
   assert.equal(areaDetail(9), false);
   assert.equal(areaDetail(10), true);
+});
+test('색인에서 뺀 공개 페이지는 링크를 계속 따라가게 하고, 비공개 빌드는 모두 막는다', () => {
+  assert.equal(robots(true, false), null);
+  assert.equal(robots(true, true), 'noindex');
+  assert.equal(robots(false, false), 'noindex, nofollow');
+  assert.equal(robots(false, true), 'noindex, nofollow');
 });
 test('거래가 없는 달과 중위가 계산', () => {
   assert.equal(marketStats([]).price, null);

@@ -5,10 +5,12 @@ import {publisher, advertising} from '../lib/publisher.ts';
 import '../styles/discovery.css';
 import '../styles/housing.css';
 import { sitePath } from '../lib/site-path.ts';
+import { robots } from '../lib/search.ts';
 import { catalog, snapshot, isPublic } from '../lib/catalog.ts';
 import { SOURCE_LINK } from '../lib/market.ts';
 interface Props { title: string; description: string; noindex?: boolean }
 const { title, description, noindex = false } = Astro.props;
+const robotsRule = robots(isPublic, noindex);
 const brand = '서울 아파트 차트';
 const pageTitle = title === brand ? title : `${title} | ${brand}`;
 const canonical = new URL(Astro.url.pathname, Astro.site);
@@ -56,7 +58,7 @@ const updated = new Intl.DateTimeFormat('ko-KR', { dateStyle: 'medium', timeStyl
     {path==='/' && <script type="application/ld+json" is:inline set:html={website}></script>}
     {path!=='/' && !/^\/apt\/[^/]+\/$/.test(path) && <script type="application/ld+json" is:inline set:html={schema}></script>}
     <meta property="og:url"  content={canonical} />
-    {(!isPublic || noindex) && <meta name="robots" content="noindex, nofollow" />}
+    {robotsRule && <meta name="robots" content={robotsRule} />}
     {process.env.APT_NAVER_VERIFICATION && <meta name="naver-site-verification" content={process.env.APT_NAVER_VERIFICATION} />}
     {process.env.APT_GOOGLE_VERIFICATION && <meta name="google-site-verification" content={process.env.APT_GOOGLE_VERIFICATION} />}
   </head>
@@ -70,7 +72,7 @@ const updated = new Intl.DateTimeFormat('ko-KR', { dateStyle: 'medium', timeStyl
     </header>
     {snapshot.kind === 'fixture' && <div class="demo">예시 데이터 · 실제 매매 신고 자료와 다릅니다.</div>}
     <nav class="wrap housing-nav" aria-label="주거 정보"><a href={sitePath('/subscriptions/')}>청약 일정</a><a href={sitePath('/insights/housing/')}>전월세·관리비</a><a href={sitePath('/insights/apartments/')}>매매 순위</a><a href={sitePath('/auctions/')}>공매</a></nav>
-    {isPublic && path!=='/privacy/' && !noindex && <aside class="wrap analytics-note" data-analytics-notice aria-label="쿠키 선택" hidden>
+    {isPublic && path!=='/privacy/' && path!=='/404/' && <aside class="wrap analytics-note" data-analytics-notice aria-label="쿠키 선택" hidden>
       {advertising ? <>
         <section>
           <p>선택한 서비스만 Google에 연결합니다. 거부해도 모든 통계를 볼 수 있습니다. <a href={sitePath('/privacy/')}>자세히 보기</a></p>

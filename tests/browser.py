@@ -228,6 +228,14 @@ def verify_guides(browser, base, viewport, live, site_url):
     print(f"{browser.browser_type.name} {viewport['width']}px 해설 글 검사 통과", flush=True)
 
 
+def verify_unindexed(page, live):
+    """색인에서 뺀 페이지도 링크를 따라가게 하고 쿠키 선택 안내를 유지한다."""
+    expect(page.locator('meta[name="robots"]')).to_have_attribute("content", "noindex" if live else "noindex, nofollow")
+    if live:
+        expect(page.locator("[data-analytics-notice]")).to_have_count(1)
+        assert page.locator('main a[href*="/apt/"], main a[href*="/auctions/"]').count()
+
+
 def lease_only_path(page, base, live):
     """매매 기록 없이 전월세만 있고 첫 표의 계약이 20건을 넘는 단지 하나를 찾는다."""
     if not live:
@@ -556,7 +564,20 @@ def verify(browser, base, viewport, live, screenshots, site_url, comments):
                 link = row.findtext(ns+"loc")
                 assert row.findtext(ns+"lastmod") and link not in sitemap_urls
                 sitemap_urls.add(link)
-        assert len(sitemap_urls)>12000
+        assert len(sitemap_urls)>9000
+        # 전용면적 상세와 끝난 공매는 색인에서 빼고, 단지와 진행 중인 공매, 공매 목록은 남긴다.
+        assert not [url for url in sitemap_urls if re.search(r"/apt/[^/]+/[^/]+/$", url)]
+        bids = re.findall(r'"href":"([^"]+)"[^}]*?"closed":(true|false)', page.request.get(f"{base}/auctions/").text().replace("&quot;", '"'))
+        origin = site_url.removesuffix(urlsplit(site_url).path)
+        closed = {origin + href for href, state in bids if state == "true"}
+        opened = {origin + href for href, state in bids if state == "false"}
+        assert len(closed) > 1000 and not closed & sitemap_urls and opened <= sitemap_urls, (len(closed), len(opened))
+        assert f"{site_url}/auctions/" in sitemap_urls and any("/auctions/archive/" in url for url in sitemap_urls)
+        apartments = [url for url in sitemap_urls if re.search(r"/apt/[^/]+/$", url)]
+        assert len(apartments) > 9000, len(apartments)
+        for url in [*list(opened)[:1], apartments[0]]:
+            nojs.goto(url.replace(site_url, base))
+            expect(nojs.locator('meta[name="robots"]')).to_have_count(0)
         assert {f"{site_url}/insights/", f"{site_url}/insights/apartments/", canonical} <= sitemap_urls
         assert {f"{site_url}/guides/"} | {f"{site_url}/guides/{slug}/" for slug in GUIDES} <= sitemap_urls
     nojs.goto(f"{base}/insights/apartments/")
@@ -575,6 +596,7 @@ def verify(browser, base, viewport, live, screenshots, site_url, comments):
     nojs.locator("#archive a").last.click()
     nojs.locator(".discover .data-row a").first.click()
     expect(nojs.locator("[data-original]")).to_be_visible()
+    verify_unindexed(nojs, live)
     nojs.goto(f"{base}/seoul/11110/")
     nojs.locator(".neighborhood .guide-link").first.click()
     expect(nojs.locator(".discover h1")).to_contain_text("실거래가")
@@ -589,6 +611,7 @@ def verify(browser, base, viewport, live, screenshots, site_url, comments):
     expect(nojs.get_by_role("link", name="직거래와 해제 거래를 읽는 법")).to_have_attribute("href", urlsplit(base).path + "/guides/sales-price/")
     nojs.locator(".area-trade-summary a").first.click()
     expect(nojs.locator(".discover h1")).to_contain_text("㎡ 실거래가")
+    verify_unindexed(nojs, live)
     assert nojs.evaluate("document.documentElement.scrollWidth === innerWidth")
     share = nojs.locator('meta[property="og:image"]').get_attribute("content")
     assert share.startswith(site_url+"/apt/") and page.request.get(share.replace(site_url,base)).status==200
