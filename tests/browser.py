@@ -236,6 +236,17 @@ def verify_unindexed(page, live):
         assert page.locator('main a[href*="/apt/"], main a[href*="/auctions/"]').count()
 
 
+def comparison_url(page, base):
+    """노원구의 동 페이지에서 단지 비교로 가는 첫 링크를 찾는다."""
+    page.goto(f"{base}/seoul/11350/")
+    for town in page.locator(".neighborhood .guide-link").evaluate_all("(links) => links.map((link) => link.href)"):
+        page.goto(town)
+        links = page.locator('.guide-links a[href*="/compare/"]')
+        if links.count():
+            return links.first.evaluate("(link) => link.href")
+    raise AssertionError("단지 비교 링크가 있는 동 페이지가 없습니다.")
+
+
 def lease_only_path(page, base, live):
     """매매 기록 없이 전월세만 있고 첫 표의 계약이 20건을 넘는 단지 하나를 찾는다."""
     if not live:
@@ -565,8 +576,9 @@ def verify(browser, base, viewport, live, screenshots, site_url, comments):
                 assert row.findtext(ns+"lastmod") and link not in sitemap_urls
                 sitemap_urls.add(link)
         assert len(sitemap_urls)>9000
-        # 전용면적 상세와 끝난 공매는 색인에서 빼고, 단지와 진행 중인 공매, 공매 목록은 남긴다.
+        # 전용면적 상세, 단지 비교와 끝난 공매는 색인에서 빼고, 단지와 진행 중인 공매, 공매 목록은 남긴다.
         assert not [url for url in sitemap_urls if re.search(r"/apt/[^/]+/[^/]+/$", url)]
+        assert not [url for url in sitemap_urls if "/compare/" in url]
         bids = re.findall(r'"href":"([^"]+)"[^}]*?"closed":(true|false)', page.request.get(f"{base}/auctions/").text().replace("&quot;", '"'))
         origin = site_url.removesuffix(urlsplit(site_url).path)
         closed = {origin + href for href, state in bids if state == "true"}
@@ -604,6 +616,9 @@ def verify(browser, base, viewport, live, screenshots, site_url, comments):
     nojs.locator('a[href*="/rankings/"]').first.click()
     expect(nojs.locator(".discover h1")).to_contain_text("가격 순위")
     assert nojs.evaluate("document.documentElement.scrollWidth === innerWidth")
+    nojs.goto(comparison_url(nojs, base))
+    expect(nojs.locator(".discover h1")).to_contain_text(" vs ")
+    verify_unindexed(nojs, live)
     nojs.goto(f"{base}/insights/")
     nojs.locator('a[href*="/reports/"]').first.click()
     expect(nojs.locator(".discover .data-row")).to_have_count(25)
