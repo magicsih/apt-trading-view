@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "level": "L3",
+  "baseline": "5bfe945bb29ebcd6bc725aceda31b4b90d380375",
+  "changedFeatures": [
+    "search-indexing",
+    "web-analytics"
+  ],
+  "environments": [
+    "dev"
+  ],
+  "redesign": false,
+  "foundationRerun": false,
+  "floorOverrides": [],
+  "release": {
+    "markets": [
+      "web"
+    ],
+    "until": "public"
+  }
+}
